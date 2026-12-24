@@ -514,7 +514,7 @@ function FormProducto({ ctx, p, onCerrar }: { ctx: Contexto; p?: Producto; onCer
       <SelectorLugar ctx={ctx} {...lugar} onCambiar={setLugar} />
       <label className="campo" htmlFor="p-desc">Descripción (la ve el cliente)<textarea id="p-desc" value={f.descripcion} onChange={(e) => poner('descripcion', e.target.value)} placeholder={T.producto === 'reloj' ? 'Ej. Resistente al agua 100 m, cristal de zafiro' : ''} /></label>
       {error && <p className="error">{error}</p>}
-      <button className="btn btn-principal" disabled={guardando || procesando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+      <button className="btn btn-principal boton-fijo" disabled={guardando || procesando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar'}</button>
     </Hoja>
   )
 }
