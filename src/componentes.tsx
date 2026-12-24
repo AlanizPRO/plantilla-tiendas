@@ -4,7 +4,10 @@ import { iniciales } from './datos'
 import { ICONOS } from './iconos'
 
 // Logotipo de la empresa (lo sube el dueño en la super app). Si no hay, se muestran las iniciales.
-export function Logo() {
+// ancho: en la pantalla de entrada y en la proforma se usa el logo horizontal (cliente.json → logoAncho, archivo en public/) si existe.
+export function Logo({ ancho = false }: { ancho?: boolean } = {}) {
+  const largo = (cliente as { logoAncho?: string }).logoAncho
+  if (ancho && largo) return <img className="logo-ancho" src={largo} alt={cliente.nombreApp} />
   const logo = (cliente as { proforma?: { logo?: string } }).proforma?.logo
   if (logo?.startsWith('data:image/')) return <img className="logo" src={logo} alt="" />
   return <div className="logo" aria-hidden="true">{iniciales(cliente.nombreApp)}</div>

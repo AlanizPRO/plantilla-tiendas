@@ -56,8 +56,8 @@ function Entrada() {
   return (
     <div className="entrada">
       <div className="panel">
-        <Logo />
-        <h1>{cliente.nombreApp}</h1>
+        <Logo ancho />
+        {!(cliente as { logoAncho?: string }).logoAncho && <h1>{cliente.nombreApp}</h1>}
         <p className="suave">{cliente.descripcion}{cliente.ciudad ? ` · ${cliente.ciudad}` : ''}</p>
         {invitado && <p className="ok">Tienes una invitación. Entra con tu cuenta de Google para activarla.</p>}
         {dentroDeOtraApp && <p className="aviso">Abriste el enlace dentro de {dentroDeOtraApp}. Ahí Google no deja entrar: toca los tres puntos o el ícono de compartir y elige <b>Abrir en Safari</b> (o en Chrome).</p>}
