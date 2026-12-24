@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { tiene } from '../cliente'
 import { Hoja, Vacio } from '../componentes'
 import {
-  codigoEnlace, col, dinero, enlaceWhatsApp, fechaCorta, mensajeError, nombreProducto, numeroProforma, sumarDias, totalProforma, useLista,
+  agotado, codigoEnlace, col, dinero, enlaceWhatsApp, fechaCorta, mensajeError, nombreProducto, numeroProforma, quedan, sumarDias, totalProforma, useLista,
   type ItemProforma, type ItemSeleccion, type Producto, type Proforma, type Seleccion,
 } from '../datos'
 import { db } from '../firebase'
@@ -275,7 +275,9 @@ function DetalleSeleccion({ ctx, s, onCerrar, onProforma }: { ctx: Contexto; s: 
               {s.elegidos.includes(i.id) && <span className="check-marca" aria-label="Le gustó">♥</span>}
               <b>{nombreProducto(i)}</b>
               <small>{dinero(i.precio, ctx.ajustes.moneda)}</small>
-              <span className={`pill ${p?.estado === 'vendido' ? 'p-rosa' : 'p-gris'}`}>{p ? lugarDe(p, ctx.vitrinas) : 'Ya no está'}</span>
+              {!p ? <span className="pill p-rosa">Ya no está</span>
+                : tiene('existencias') ? <span className={`pill ${agotado(p) ? 'p-rosa' : 'p-verde'}`}>{agotado(p) ? 'Agotado' : `Quedan ${quedan(p)}`}</span>
+                : <span className={`pill ${p.estado === 'vendido' ? 'p-rosa' : 'p-gris'}`}>{lugarDe(p, ctx.vitrinas)}</span>}
             </div>
           )
         })}
@@ -313,10 +315,10 @@ function EditorProforma({ ctx, conocidos, p, desde, onCerrar, onGuardada }: { ct
   const ponerItem = (i: number, cambio: Partial<ItemProforma>) => setItems((l) => l.map((x, j) => (j === i ? { ...x, ...cambio } : x)))
 
   function elegirProductos(ids: string[]) {
-    const quedan = items.filter((i) => !i.productoId || ids.includes(i.productoId))
+    const siguen = items.filter((i) => !i.productoId || ids.includes(i.productoId))
     const nuevos = ids.filter((id) => !items.some((i) => i.productoId === id)).map((id) => ctx.productos.find((x) => x.id === id)).filter((x): x is Producto => !!x)
       .map((x) => ({ productoId: x.id, descripcion: nombreProducto(x), precio: x.precio, cantidad: 1, miniatura: x.miniatura ?? '' }))
-    setItems([...quedan, ...nuevos])
+    setItems([...siguen, ...nuevos])
   }
 
   async function guardar() {

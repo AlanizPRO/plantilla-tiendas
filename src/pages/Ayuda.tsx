@@ -18,6 +18,10 @@ function preguntas(): Pregunta[] {
     { tema: T.Productos, pregunta: `¿Cómo agrego muchos ${T.productos} rápido?`, palabras: 'lista estándar varios muchos rápido librería cuadernos lápices',
       pasos: [`Toca ${T.Productos} y luego el botón "${T.lista}".`, 'Busca o baja por la lista y marca lo que vendes.', `Escribe el precio${ex ? ' y la cantidad' : ''} de cada uno.`, 'Toca "Agregar".'],
       ejemplo: 'Marca "Cuaderno 100 hojas rayado", precio 45, cantidad 30.', vista: 'inventario', boton: `Ir a ${T.Productos}` })
+  if (tiene('selecciones')) lista.push(
+    { tema: 'Vender', pregunta: '¿Cómo le mando al cliente un enlace para que elija?', palabras: 'enlace link cliente elegir selección mostrar opciones fotos whatsapp',
+      pasos: ['En Inicio toca "Nueva selección".', `Marca los ${T.productos} que le quieres mostrar y toca "Seguir".`, 'Escribe su nombre y WhatsApp y toca "Crear enlace".', 'Toca "Enviar por WhatsApp".', 'Cuando el cliente elija, en Ventas sale "Ya eligió".'],
+      ejemplo: 'Una clienta busca aretes para regalo: le mandas 4 opciones y ella marca la que le gusta.', vista: 'ventas', boton: 'Ir a Ventas' })
   if (tiene('fotocopias')) lista.unshift(
     { tema: 'Vender', pregunta: '¿Cómo cobro fotocopias?', palabras: 'fotocopia copias impresión imprimir escaneo enmicado engargolado color carta oficio doble cara',
       pasos: ['Toca Caja y luego "Fotocopias".', 'Elige Fotocopia o Impresión, el tamaño, blanco y negro o color, y una o doble cara.', 'Escribe cuántas páginas trae el original y cuántas copias de cada una.', 'Revisa el total y toca "Agregar a la venta".', 'Si lleva algo más de la tienda, agrégalo también y toca "Cobrar".'],
