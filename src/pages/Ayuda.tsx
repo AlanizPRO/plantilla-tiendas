@@ -13,11 +13,15 @@ function preguntas(): Pregunta[] {
       vista: 'inventario', boton: `Ir a ${T.Productos}` },
     { tema: T.Productos, pregunta: `¿Cómo cambio el precio de un ${T.producto}?`, palabras: 'precio cambiar editar subir bajar', soloDueno: true,
       pasos: [`Toca ${T.Productos} y abre el ${T.producto}.`, 'Toca Editar.', 'Cambia el precio y toca Guardar.'], vista: 'inventario', boton: `Ir a ${T.Productos}` },
+    { tema: T.Productos, pregunta: `¿Cómo borro un ${T.producto} que ya no tenemos?`, palabras: 'borrar eliminar quitar producto ya no hay descontinuado', soloDueno: true,
+      pasos: [`Toca ${T.Productos} y abre el ${T.producto}.`, 'Toca Editar.', 'Abajo toca "Borrar" y confirma.'], vista: 'inventario', boton: `Ir a ${T.Productos}` },
   ]
   if (((cliente as { listas?: string[] }).listas ?? []).length) lista.unshift(
     { tema: T.Productos, pregunta: `¿Cómo agrego muchos ${T.productos} rápido?`, palabras: 'lista estándar varios muchos rápido librería cuadernos lápices',
       pasos: [`Toca ${T.Productos} y luego el botón "${T.lista}".`, 'Busca o baja por la lista y marca lo que vendes.', `Escribe el precio${ex ? ' y la cantidad' : ''} de cada uno.`, 'Toca "Agregar".'],
-      ejemplo: 'Marca "Cuaderno 100 hojas rayado", precio 45, cantidad 30.', vista: 'inventario', boton: `Ir a ${T.Productos}` })
+      ejemplo: 'Marca "Cuaderno 100 hojas rayado", precio 45, cantidad 30.', vista: 'inventario', boton: `Ir a ${T.Productos}` },
+    { tema: T.Productos, pregunta: `¿Cómo quito de la lista "${T.lista}" lo que no vendemos?`, palabras: 'quitar lista estándar no vendemos esconder ocultar devolver borrar', soloDueno: true,
+      pasos: [`Toca ${T.Productos} y luego "${T.lista}".`, 'Toca la ✕ al lado de lo que no venden. Ya no sale en la lista.', 'Si te equivocaste, toca "Ver los que quitaste" y luego "Devolver".'], vista: 'inventario', boton: `Ir a ${T.Productos}` })
   if (tiene('proformas') || tiene('selecciones')) lista.push(
     { tema: 'Vender', pregunta: '¿Cómo guardo a mis clientes?', palabras: 'clientes guardar registrar contactos whatsapp agenda teléfono importar',
       pasos: ['Toca Más → Clientes.', 'Toca "+ Nuevo" y escribe nombre y WhatsApp, o toca "Traer de mis contactos" y marca varios (en Android).', 'Al hacer una proforma, escribe el nombre y elige al cliente: su WhatsApp se llena solo.', 'Desde un cliente también puedes tocar "Hacer proforma".'],
@@ -25,17 +29,28 @@ function preguntas(): Pregunta[] {
   if (tiene('puntos')) lista.push(
     { tema: 'Vender', pregunta: '¿Cómo funciona la tarjeta de estrellas?', palabras: 'tarjeta estrellas puntos fidelidad qr regalía premio cliente',
       pasos: ['En Más → Clientes, abre al cliente y toca "Mandarle su tarjeta por WhatsApp". Le llega un enlace con sus estrellas y un código QR.', 'Al cobrar en la Caja, toca "Cliente con tarjeta" y elígelo, o escanea el QR de su tarjeta con la cámara.', 'Al cobrar se le suma 1 estrella. Su tarjeta se actualiza sola.', 'Al llegar a la meta, la Caja avisa. Entrega la regalía y toca "Entregar regalía" en Clientes (solo dueños).', 'La meta, la regalía y la compra mínima (por ejemplo, solo compras de C$100 o más) se cambian en Ajustes.'],
-      ejemplo: 'María compra aretes: escaneas su QR, cobras, y su tarjeta pasa de 3 a 4 estrellas.', vista: 'clientes', boton: 'Ir a Clientes' })
+      ejemplo: 'María compra aretes: escaneas su QR, cobras, y su tarjeta pasa de 3 a 4 estrellas.', vista: 'clientes', boton: 'Ir a Clientes' },
+    { tema: 'Vender', pregunta: '¿Cómo entrego la regalía de la tarjeta?', palabras: 'regalia regalo premio entregar canjear estrellas completo diez', soloDueno: true,
+      pasos: ['Toca Más → Clientes y abre al cliente. Si ya completó, dice "Ganó su regalía".', 'Entrégale su regalo.', 'Toca "Entregar regalía". La tarjeta baja las estrellas de la meta y sigue juntando.'], vista: 'clientes', boton: 'Ir a Clientes' },
+    { tema: 'Vender', pregunta: '¿Cómo cambio el premio, la meta o la compra mínima de las estrellas?', palabras: 'premio regalia meta diez minimo compra minima cien estrellas cambiar', soloDueno: true,
+      pasos: ['Toca Más → Ajustes.', 'Baja a "Tarjeta de estrellas".', 'Cambia cuántas estrellas se necesitan, cuál es la regalía y la compra mínima para sumar (vacío = cualquier compra).'],
+      ejemplo: 'Compra mínima 100: una compra de C$80 no suma, una de C$150 suma 1 estrella.', vista: 'ajustes', boton: 'Ir a Ajustes' })
+  if (tiene('proformas')) lista.push(
+    { tema: 'Vender', pregunta: '¿Cómo mando una proforma por WhatsApp?', palabras: 'proforma cotizacion presupuesto enviar whatsapp precio cliente vista previa',
+      pasos: ['Toca Ventas → Proformas → "+ Nueva".', 'Escribe el nombre del cliente y elígelo: su WhatsApp se llena solo.', 'Agrega lo que pidió y toca "Vista previa" para revisarla.', 'Guarda y toca "Enviar por WhatsApp".'], vista: 'ventas', boton: 'Ir a Ventas' })
   if (tiene('selecciones')) lista.push(
     { tema: 'Vender', pregunta: '¿Cómo le mando al cliente un enlace para que elija?', palabras: 'enlace link cliente elegir selección mostrar opciones fotos whatsapp',
       pasos: ['En Inicio toca "Nueva selección".', `Marca los ${T.productos} que le quieres mostrar y toca "Seguir".`, 'Escribe su nombre y WhatsApp y toca "Crear enlace".', 'Toca "Enviar por WhatsApp".', 'Cuando el cliente elija, en Ventas sale "Ya eligió".'],
       ejemplo: 'Una clienta busca aretes para regalo: le mandas 4 opciones y ella marca la que le gusta.', vista: 'ventas', boton: 'Ir a Ventas' })
   if (tiene('fotocopias')) lista.unshift(
     { tema: 'Vender', pregunta: '¿Cómo cobro fotocopias?', palabras: 'fotocopia copias impresión imprimir escaneo enmicado engargolado color carta oficio doble cara',
-      pasos: ['Toca Caja y luego "Fotocopias".', 'Elige Fotocopia o Impresión, el tamaño, blanco y negro o color, y una o doble cara.', 'Escribe cuántas páginas trae el original y cuántas copias de cada una.', 'Revisa el total y toca "Agregar a la venta".', 'Si lleva algo más de la tienda, agrégalo también y toca "Cobrar".'],
+      pasos: ['Toca Caja y luego "Fotocopias".', 'Elige Fotocopia o Impresión, el tamaño, blanco y negro o color, y una o doble cara.', 'Escribe cuántas páginas trae el original y cuántas copias de cada una.', 'Para enmicado, elige el tamaño (carnet, carta…). Para engargolado, escribe cuántas hojas tiene el documento y el precio sale solo.', 'Revisa el total y toca "Agregar a la venta".', 'Si lleva algo más de la tienda, agrégalo también y toca "Cobrar".'],
       ejemplo: 'Un documento de 10 páginas, 3 copias a doble cara en B/N carta: son 30 caras y 15 hojas.', vista: 'vender', boton: 'Ir a la Caja' },
     { tema: 'Vender', pregunta: '¿Cómo cambio el precio de las copias?', palabras: 'precio fotocopia copia cambiar cobrar especial descuento', soloDueno: true,
-      pasos: ['Toca Más → Ajustes.', 'Baja a "Precios de fotocopias" y cambia los precios por cara.', 'Toca Guardar.', 'Para un solo cliente, escribe otro precio en la ventana de Fotocopias antes de agregar.'], vista: 'ajustes', boton: 'Ir a Ajustes' })
+      pasos: ['Toca Más → Ajustes.', 'Baja a "Precios de fotocopias" y cambia los precios por cara.', 'Toca Guardar.', 'Para un solo cliente, escribe otro precio en la ventana de Fotocopias antes de agregar.'], vista: 'ajustes', boton: 'Ir a Ajustes' },
+    { tema: 'Vender', pregunta: '¿Cómo pongo los precios del enmicado y el engargolado?', palabras: 'enmicado enmicar plastificado tamaño carnet engargolado anillado hojas rango precio servicio', soloDueno: true,
+      pasos: ['Toca Más → Ajustes → Precios de fotocopias → Otros servicios.', 'En cada servicio elige "Cómo se cobra": un solo precio, por tamaño o tipo, o por cantidad de hojas.', 'Enmicado: agrega cada tamaño con su precio (+ Otro tamaño).', 'Engargolado: pon hasta cuántas hojas va cada rango y su precio (+ Otro rango).'],
+      ejemplo: 'Engargolado: hasta 20 hojas C$40, hasta 40 hojas C$60.', vista: 'ajustes', boton: 'Ir a Ajustes' })
   if (ex) lista.push(
     { tema: 'Vender', pregunta: '¿Cómo hago una venta?', palabras: 'vender cobrar caja venta cliente',
       pasos: ['Toca Caja.', `Busca el ${T.producto} por nombre o escanea su código con la cámara.`, 'Tócalo para agregarlo. Con + y − cambias la cantidad.', 'Elige Efectivo, Transferencia o Tarjeta.', 'Toca "Cobrar".'],
@@ -78,6 +93,18 @@ function preguntas(): Pregunta[] {
 }
 
 const normal = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+// Palabras que no ayudan a buscar ("cómo", "el", "de"…).
+const VACIAS = new Set('como que cual cuales donde cuando el la los las lo un una unos unas de del al a en y o para por con sin se me mi mis te tu su sus es son hay puedo puede hago hacer quiero yo le les ya no si mas'.split(' '))
+// Raíz corta de cada palabra, para que "enmico" encuentre "enmicado" y "regalias" encuentre "regalía".
+const raiz = (w: string) => w.slice(0, Math.max(4, Math.min(w.length - 1, 6)))
+// Cuántas palabras de la pregunta aparecen en la respuesta.
+function puntaje(p: Pregunta, b: string) {
+  const palabras = b.split(/[^a-z0-9ñ]+/).filter((w) => w.length > 2 && !VACIAS.has(w))
+  if (!palabras.length) return 1
+  const texto = normal(`${p.pregunta} ${p.palabras} ${p.pasos.join(' ')} ${p.ejemplo ?? ''}`)
+  const enPregunta = normal(`${p.pregunta} ${p.palabras}`)
+  return palabras.reduce((n, w) => n + (enPregunta.includes(raiz(w)) ? 2 : texto.includes(raiz(w)) ? 1 : 0), 0)
+}
 
 export default function Ayuda({ admin, onIr }: { admin: boolean; onIr: (vista: string) => void }) {
   const todas = preguntas().filter((p) => admin || !p.soloDueno)
@@ -86,14 +113,14 @@ export default function Ayuda({ admin, onIr }: { admin: boolean; onIr: (vista: s
   const [tema, setTema] = useState('')
   const [abierta, setAbierta] = useState<string | null>(null)
   const b = normal(buscar.trim())
-  const lista = todas.filter((p) => (!tema || p.tema === tema) && (!b || normal(`${p.pregunta} ${p.palabras} ${p.pasos.join(' ')}`).includes(b)))
+  const lista = todas.filter((p) => !tema || p.tema === tema).map((p) => ({ p, n: b ? puntaje(p, b) : 1 })).filter((x) => x.n > 0).sort((x, y) => y.n - x.n).map((x) => x.p)
 
   return (
     <section className="pantalla">
       <h1>Preguntas y ayuda</h1>
-      <p className="suave">Busca lo que quieres hacer. Cada respuesta tiene pasos cortos y un botón para ir ahí.</p>
+      <p className="suave">Escribe tu duda con tus palabras. Cada respuesta tiene pasos cortos y un botón para ir ahí.</p>
       <label className="campo" htmlFor="ayuda-buscar"><span hidden>Buscar</span>
-        <input id="ayuda-buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Ej. vuelto, anular, ganancia" />
+        <input id="ayuda-buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Escribe tu duda, ej. cómo entrego la regalía" />
       </label>
       <div className="chips" style={{ margin: '10px 0' }}>
         <button className={`btn btn-chico ${!tema ? 'btn-principal' : 'btn-borde'}`} onClick={() => setTema('')}>Todo</button>
