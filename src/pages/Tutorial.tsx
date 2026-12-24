@@ -49,6 +49,11 @@ function lecciones(admin: boolean): Leccion[] {
     'Toca "+ Nuevo" o, en Android, "Traer de mis contactos" para traer varios de una vez (son los mismos contactos de WhatsApp).',
     'Al hacer una proforma, empieza a escribir el nombre y elige al cliente. Su WhatsApp se llena solo.',
   ] })
+  if (tiene('puntos')) l.push({ titulo: 'Tarjeta de estrellas', vista: 'clientes', boton: 'Ir a Clientes', pasos: [
+    'En Clientes, abre a un cliente y mándale su tarjeta por WhatsApp. Ahí ve sus estrellas y un código QR.',
+    'En la Caja, antes de cobrar, toca "Cliente con tarjeta" o escanea su QR. Cada compra le suma 1 estrella.',
+    'Al llegar a la meta gana su regalía. Entrégala y toca "Entregar regalía" en Clientes.',
+  ] })
   if (tiene('proformas')) l.push({ titulo: 'Proformas', vista: 'ventas', boton: 'Ir a Ventas', pasos: [
     'Una proforma es una cotización con el logo de la tienda que se manda por WhatsApp.',
     'Toca "+ Nueva", agrega lo que pidió el cliente y envíale el enlace.',

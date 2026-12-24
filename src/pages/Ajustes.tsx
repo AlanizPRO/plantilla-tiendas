@@ -10,6 +10,7 @@ import { TEMAS, fechasTema, temaActual } from '../temasCatalogo'
 import BotonRespaldo from './BotonRespaldo'
 import { tiene } from '../cliente'
 import { preciosDe } from '../fotocopias'
+import { puntosDe } from '../puntos'
 import { PreciosFotocopias } from './Fotocopias'
 
 export default function Ajustes({ ajustes, productos, vitrinas }: { ajustes: TAjustes; productos: Producto[]; vitrinas: Vitrina[] }) {
@@ -68,6 +69,16 @@ export default function Ajustes({ ajustes, productos, vitrinas }: { ajustes: TAj
         </div>
         <label className="campo" htmlFor="a-nota">Nota al pie<textarea id="a-nota" value={a.notaProforma} onChange={(e) => poner('notaProforma', e.target.value)} placeholder="Ej. Aceptamos tarjeta y transferencia." /></label>
       </div>
+      {tiene('puntos') && (
+        <div className="panel">
+          <h3>Tarjeta de estrellas</h3>
+          <p className="suave chico">Cada compra con cliente en la Caja le suma una estrella. Al llegar a la meta gana la regalía.</p>
+          <div className="campos">
+            <label className="campo" htmlFor="a-meta">Estrellas para la regalía<input id="a-meta" type="number" inputMode="numeric" min={2} max={30} value={puntosDe(a).meta} onChange={(e) => poner('puntos', { ...puntosDe(a), meta: Math.min(30, Math.max(2, Number(e.target.value) || 10)) })} /></label>
+            <label className="campo" htmlFor="a-premio">Regalía<input id="a-premio" value={a.puntos?.premio ?? ''} onChange={(e) => poner('puntos', { ...puntosDe(a), premio: e.target.value })} placeholder="Ej. Un par de aretes de regalo" /></label>
+          </div>
+        </div>
+      )}
       {tiene('fotocopias') && <PreciosFotocopias valor={preciosDe(a.copias)} poner={(v) => poner('copias', v)} />}
       <Catalogo a={a} poner={poner} />
       <div className="panel">

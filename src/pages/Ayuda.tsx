@@ -22,6 +22,10 @@ function preguntas(): Pregunta[] {
     { tema: 'Vender', pregunta: '¿Cómo guardo a mis clientes?', palabras: 'clientes guardar registrar contactos whatsapp agenda teléfono importar',
       pasos: ['Toca Más → Clientes.', 'Toca "+ Nuevo" y escribe nombre y WhatsApp, o toca "Traer de mis contactos" y marca varios (en Android).', 'Al hacer una proforma, escribe el nombre y elige al cliente: su WhatsApp se llena solo.', 'Desde un cliente también puedes tocar "Hacer proforma".'],
       ejemplo: 'Traes a 20 clientas de tus contactos de una vez y luego solo escribes "Mar" para elegir a María.', vista: 'clientes', boton: 'Ir a Clientes' })
+  if (tiene('puntos')) lista.push(
+    { tema: 'Vender', pregunta: '¿Cómo funciona la tarjeta de estrellas?', palabras: 'tarjeta estrellas puntos fidelidad qr regalía premio cliente',
+      pasos: ['En Más → Clientes, abre al cliente y toca "Mandarle su tarjeta por WhatsApp". Le llega un enlace con sus estrellas y un código QR.', 'Al cobrar en la Caja, toca "Cliente con tarjeta" y elígelo, o escanea el QR de su tarjeta con la cámara.', 'Al cobrar se le suma 1 estrella. Su tarjeta se actualiza sola.', 'Al llegar a la meta, la Caja avisa. Entrega la regalía y toca "Entregar regalía" en Clientes (solo dueños).', 'La meta y la regalía se cambian en Ajustes.'],
+      ejemplo: 'María compra aretes: escaneas su QR, cobras, y su tarjeta pasa de 3 a 4 estrellas.', vista: 'clientes', boton: 'Ir a Clientes' })
   if (tiene('selecciones')) lista.push(
     { tema: 'Vender', pregunta: '¿Cómo le mando al cliente un enlace para que elija?', palabras: 'enlace link cliente elegir selección mostrar opciones fotos whatsapp',
       pasos: ['En Inicio toca "Nueva selección".', `Marca los ${T.productos} que le quieres mostrar y toca "Seguir".`, 'Escribe su nombre y WhatsApp y toca "Crear enlace".', 'Toca "Enviar por WhatsApp".', 'Cuando el cliente elija, en Ventas sale "Ya eligió".'],

@@ -3,12 +3,16 @@ import { useMemo, useState } from 'react'
 import { Hoja, Vacio } from '../componentes'
 import { col, enlaceWhatsApp, mensajeError, todos, useLista } from '../datos'
 import { db } from '../firebase'
+import { tiene } from '../cliente'
+import { BotonEscanear } from '../escaner'
+import { Estrellas } from '../Estrellas'
+import { asegurarTarjeta, codigoDeTarjeta, entregarRegalia, mensajeTarjeta, puntosDe, sumarEstrellas } from '../puntos'
 import { ICONOS } from '../iconos'
 import type { Contexto } from './Tienda'
 
 // Clientes de la tienda: se agregan a mano o desde los contactos del teléfono (los mismos que usa WhatsApp),
 // y se eligen al hacer una proforma o un enlace.
-export type Cliente = { id: string; nombre: string; telefono: string; nota?: string }
+export type Cliente = { id: string; nombre: string; telefono: string; nota?: string; estrellas?: number; canjes?: number; tarjeta?: string }
 
 type Contactos = { select: (p: string[], o: { multiple: boolean }) => Promise<{ name?: string[]; tel?: string[] }[]> }
 export const agendaTelefono = (): Contactos | undefined => (navigator as unknown as { contacts?: Contactos }).contacts
@@ -33,6 +37,7 @@ export default function Clientes({ ctx, onProforma }: { ctx: Contexto; onProform
   const [abierto, setAbierto] = useState<Cliente | null>(null)
   const [aviso, setAviso] = useState('')
   const [error, setError] = useState('')
+  const puntos = puntosDe(ctx.ajustes)
   const b = normal(buscar)
   const lista = useMemo(() => clientes.filter((c) => !b || normal(`${c.nombre} ${c.telefono} ${c.nota ?? ''}`).includes(b) || soloNumeros(c.telefono).includes(b.replace(/\D/g, '') || '¬')), [clientes, b])
 
@@ -72,7 +77,8 @@ export default function Clientes({ ctx, onProforma }: { ctx: Contexto; onProform
         {lista.map((c) => (
           <button key={c.id} className="fila-item" onClick={() => setAbierto(c)}>
             <span className="ini">{c.nombre.charAt(0).toUpperCase()}</span>
-            <div><b>{c.nombre}</b><small>{c.telefono}{c.nota ? ` · ${c.nota}` : ''}</small></div>
+            <div><b>{c.nombre}</b><small>{c.telefono}{c.nota ? ` · ${c.nota}` : ''}</small>
+              {tiene('puntos') && <small>{(c.estrellas ?? 0) >= puntos.meta ? '🎁 Ganó su regalía' : `⭐ ${c.estrellas ?? 0} de ${puntos.meta}`}</small>}</div>
             <span aria-hidden="true">›</span>
           </button>
         ))}
@@ -80,6 +86,7 @@ export default function Clientes({ ctx, onProforma }: { ctx: Contexto; onProform
       {abierto && (
         <Hoja titulo={abierto.nombre} onCerrar={() => setAbierto(null)}>
           <p>{abierto.telefono}{abierto.nota ? <><br /><span className="suave">{abierto.nota}</span></> : null}</p>
+          {tiene('puntos') && <TarjetaCliente ctx={ctx} c={clientes.find((x) => x.id === abierto.id) ?? abierto} />}
           <button className="btn btn-principal" onClick={() => onProforma(abierto)}>Hacer proforma</button>
           <a className="btn btn-whatsapp" href={enlaceWhatsApp(abierto.telefono, `Hola ${abierto.nombre.split(' ')[0]}, `)} target="_blank" rel="noreferrer">{ICONOS.whatsapp}Escribirle por WhatsApp</a>
           <div className="fila">
@@ -129,6 +136,70 @@ function EditarCliente({ ctx, c, clientes, onCerrar }: { ctx: Contexto; c?: Clie
       <label className="campo" htmlFor="cli-nota">Nota (opcional)<input id="cli-nota" value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej. le gustan los aretes dorados" /></label>
       {error && <p className="error">{error}</p>}
       <button className="btn btn-principal" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+    </Hoja>
+  )
+}
+
+// Avance de la tarjeta de estrellas de un cliente (lo ven las dueñas y el equipo).
+function TarjetaCliente({ ctx, c }: { ctx: Contexto; c: Cliente }) {
+  const p = puntosDe(ctx.ajustes)
+  const n = c.estrellas ?? 0
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState('')
+  const hacer = (f: () => Promise<unknown>) => async () => {
+    setOcupado(true); setError('')
+    try { await f() } catch (e) { setError(mensajeError(e)) } finally { setOcupado(false) }
+  }
+  const mandar = hacer(async () => {
+    const codigo = await asegurarTarjeta(c)
+    window.open(enlaceWhatsApp(c.telefono, mensajeTarjeta(c.nombre, ctx.ajustes.nombreTienda, codigo, n, p)), '_blank')
+  })
+  return (
+    <div className="panel">
+      <h3>Tarjeta de estrellas</h3>
+      <Estrellas n={n} meta={p.meta} />
+      <p><b>{Math.min(n, p.meta)} de {p.meta}</b>{(c.canjes ?? 0) > 0 ? <span className="suave"> · regalías entregadas: {c.canjes}</span> : null}</p>
+      {n >= p.meta && <p className="premio-listo">🎁 Ganó su regalía: {p.premio}</p>}
+      {n >= p.meta && ctx.admin && <button className="btn btn-principal" disabled={ocupado} onClick={hacer(() => entregarRegalia(c, p.meta))}>Entregar regalía (la tarjeta baja {p.meta})</button>}
+      <div className="fila">
+        <button className="btn btn-acento" disabled={ocupado} onClick={hacer(() => sumarEstrellas(c, 1))}>+1 estrella</button>
+        {n > 0 && <button className="btn btn-borde" disabled={ocupado} onClick={hacer(() => sumarEstrellas(c, -1))}>Quitar 1</button>}
+      </div>
+      <button className="btn btn-whatsapp" disabled={ocupado} onClick={mandar}>{ICONOS.whatsapp}Mandarle su tarjeta por WhatsApp</button>
+      {error && <p className="error">{error}</p>}
+    </div>
+  )
+}
+
+// Elegir el cliente de una venta: de la lista o escaneando el QR de su tarjeta.
+export function ElegirCliente({ clientes, onElegir, onCerrar }: { clientes: Cliente[]; onElegir: (c: Cliente) => void; onCerrar: () => void }) {
+  const [buscar, setBuscar] = useState('')
+  const [error, setError] = useState('')
+  const b = normal(buscar)
+  const lista = clientes.filter((c) => !b || normal(`${c.nombre} ${c.telefono}`).includes(b)).slice(0, 30)
+  function leido(t: string) {
+    const codigo = codigoDeTarjeta(t)
+    const c = codigo && clientes.find((x) => x.tarjeta === codigo)
+    if (c) onElegir(c); else setError('Ese código no es una tarjeta de esta tienda.')
+  }
+  return (
+    <Hoja titulo="¿Quién compra?" onCerrar={onCerrar}>
+      <div className="fila" style={{ flexWrap: 'nowrap' }}>
+        <label className="campo" style={{ flex: 1 }} htmlFor="ec-buscar"><span hidden>Buscar</span>
+          <input id="ec-buscar" value={buscar} autoComplete="off" onChange={(e) => setBuscar(e.target.value)} placeholder="Nombre o número" /></label>
+        <BotonEscanear onCodigo={leido} texto="Tarjeta" />
+      </div>
+      {error && <p className="error">{error}</p>}
+      <div className="lista">
+        {lista.map((c) => (
+          <button key={c.id} className="fila-item" onClick={() => onElegir(c)}>
+            <span className="ini">{c.nombre.charAt(0).toUpperCase()}</span>
+            <div><b>{c.nombre}</b><small>⭐ {c.estrellas ?? 0} · {c.telefono}</small></div>
+          </button>
+        ))}
+      </div>
+      {clientes.length === 0 && <p className="suave">Todavía no hay clientes. Agrégalos en Más → Clientes.</p>}
+      {clientes.length > 0 && lista.length === 0 && <p className="suave">No encontré "{buscar}".</p>}
     </Hoja>
   )
 }

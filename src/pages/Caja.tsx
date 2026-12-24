@@ -9,6 +9,8 @@ import { tiene } from '../cliente'
 import { BotonEscanear } from '../escaner'
 import { esServicio } from '../fotocopias'
 import Fotocopias from './Fotocopias'
+import { ElegirCliente, useClientes, type Cliente } from './Clientes'
+import { codigoDeTarjeta, puntosDe, sumarEstrellas } from '../puntos'
 import { db } from '../firebase'
 import { ICONOS } from '../iconos'
 import { T } from '../textos'
@@ -31,6 +33,12 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
   // Código escaneado que ninguna pieza tiene: se pregunta de qué producto es y se guarda.
   const [codigoNuevo, setCodigoNuevo] = useState('')
   const [buscarDueno, setBuscarDueno] = useState('')
+  // Tarjeta de estrellas: cliente de esta venta (se elige o se escanea su QR) y lo que se le sumó.
+  const clientes = useClientes()
+  const [clienteVenta, setClienteVenta] = useState<Cliente | null>(null)
+  const [eligiendo, setEligiendo] = useState(false)
+  const [estrella, setEstrella] = useState<{ nombre: string; n: number } | null>(null)
+  const puntos = puntosDe(ctx.ajustes)
   const campo = useRef<HTMLInputElement>(null)
   const moneda = ctx.ajustes.moneda
   const hoy = diaDe(new Date())
@@ -79,6 +87,12 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
   function porCodigo(codigo: string) {
     const c = codigo.trim()
     if (!c) return false
+    const tarjeta = tiene('puntos') ? codigoDeTarjeta(c) : ''
+    if (tarjeta) {
+      const cl = clientes.find((x) => x.tarjeta === tarjeta)
+      if (cl) { setClienteVenta(cl); setBuscar(''); setError('') } else setError('Esa tarjeta no es de un cliente de esta tienda.')
+      return true
+    }
     const p = vendibles.find((x) => (x.codigo ?? '').trim() === c)
     if (p) { agregar(p); return true }
     setBuscar(''); setError(''); setBuscarDueno(''); setCodigoNuevo(c)
@@ -118,10 +132,17 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
       const venta = {
         items: carrito, total, descuento: desc, metodo, ...(metodo === 'efectivo' && pago > 0 ? { recibido: pago } : {}),
         por: ctx.uid, porNombre: ctx.nombre, dia: hoy, fecha: serverTimestamp(),
+        ...(clienteVenta ? { clienteId: clienteVenta.id, clienteNombre: clienteVenta.nombre } : {}),
       }
       lote.set(ref, venta)
       for (const i of carrito.filter((x) => !esServicio(x.productoId))) lote.update(doc(db, 'productos', i.productoId), { cantidad: increment(-i.cantidad), actualizado: serverTimestamp() })
       await lote.commit()
+      setEstrella(null)
+      if (clienteVenta) {
+        const cl = clientes.find((x) => x.id === clienteVenta.id) ?? clienteVenta
+        await sumarEstrellas(cl, 1).then(() => setEstrella({ nombre: cl.nombre, n: (cl.estrellas ?? 0) + 1 })).catch(() => setError(`La venta se guardó, pero no se pudo sumar la estrella a ${cl.nombre}. Súmala en Clientes.`))
+      }
+      setClienteVenta(null)
       setListo({ id: ref.id, ...venta, fecha: undefined })
       setCarrito([]); setRecibido(''); setDescuento(''); setMetodo('efectivo')
     } catch (e) { setError(mensajeError(e)) } finally { setCobrando(false) }
@@ -179,13 +200,15 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
         </div>
       )}
 
+      {eligiendo && <ElegirCliente clientes={clientes} onElegir={(c) => { setClienteVenta(c); setEligiendo(false) }} onCerrar={() => setEligiendo(false)} />}
       {copias && <Fotocopias ctx={ctx} onAgregar={agregarServicio} onCerrar={() => setCopias(false)} />}
 
       {listo && (
         <div className="panel destacado">
           <h3>Venta guardada ✓</h3>
           <p>Total: <b>{dinero(listo.total, moneda)}</b> · {METODOS[listo.metodo]}{listo.recibido ? ` · Vuelto: ${dinero(listo.recibido - listo.total, moneda)}` : ''}</p>
-          <button className="btn btn-borde" onClick={() => window.open(enlaceWhatsApp('', recibo(listo, ctx)), '_blank')}>{ICONOS.whatsapp} Enviar recibo por WhatsApp</button>
+          {estrella && <p className={estrella.n >= puntos.meta ? 'premio-listo' : ''}>{estrella.n >= puntos.meta ? `🎁 ¡${estrella.nombre} ganó su regalía! (${puntos.premio}). Entrégala desde Clientes.` : `⭐ ${estrella.nombre} lleva ${estrella.n} de ${puntos.meta} estrellas.`}</p>}
+          <button className="btn btn-borde" onClick={() => window.open(enlaceWhatsApp(clientes.find((x) => x.id === listo.clienteId)?.telefono ?? '', recibo(listo, ctx)), '_blank')}>{ICONOS.whatsapp} Enviar recibo por WhatsApp</button>
         </div>
       )}
 
@@ -208,6 +231,9 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
             <div className="campos">
               <label className="campo" htmlFor="caja-desc">Descuento ({moneda})<input id="caja-desc" type="number" inputMode="decimal" min={0} value={descuento} onChange={(e) => setDescuento(e.target.value)} placeholder="0" /></label>
             </div>
+            {tiene('puntos') && (clienteVenta
+              ? <div className="fila" style={{ alignItems: 'center' }}><span style={{ flex: 1 }}>⭐ Cliente: <b>{clienteVenta.nombre}</b> (suma 1 estrella)</span><button className="btn btn-borde" aria-label="Quitar cliente" onClick={() => setClienteVenta(null)}>✕</button></div>
+              : <button className="btn btn-borde" onClick={() => setEligiendo(true)}>⭐ Cliente con tarjeta (sumar estrella)</button>)}
             <p className="caja-total">Total: {dinero(total, moneda)}</p>
             <div className="chips" role="radiogroup" aria-label="Forma de pago">
               {(Object.keys(METODOS) as MetodoPago[]).map((m) => (
