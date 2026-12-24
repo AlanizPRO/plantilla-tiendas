@@ -135,6 +135,12 @@ export const todos = (nombre: string) => query(col(nombre))
 // ---------- Textos y números ----------
 export const dinero = (n: number, moneda: string) => `${moneda} ${Math.round(n).toLocaleString('es-NI')}`
 export const nombreProducto = (p: { marca: string; modelo: string }) => [p.marca, p.modelo].filter(Boolean).join(' ')
+// Orden alfabético (sin importar tildes ni mayúsculas). Si el campo principal es el "nombre" (tiendas de varios
+// artículos), se ordena por nombre y no por marca; en relojes y similares, por marca y modelo.
+const PRIMERO_NOMBRE = (cliente as { textos?: { modelo?: string } }).textos?.modelo === 'nombre'
+export const compararTexto = (a: string, b: string) => a.localeCompare(b, 'es', { sensitivity: 'base', numeric: true })
+export const compararProductos = (a: { marca: string; modelo: string }, b: { marca: string; modelo: string }) =>
+  PRIMERO_NOMBRE ? compararTexto(a.modelo || a.marca, b.modelo || b.marca) || compararTexto(a.marca, b.marca) : compararTexto(nombreProducto(a), nombreProducto(b))
 export const totalProforma = (p: Pick<Proforma, 'items' | 'descuento'>) =>
   Math.max(0, p.items.reduce((s, i) => s + i.precio * i.cantidad, 0) - (p.descuento || 0))
 

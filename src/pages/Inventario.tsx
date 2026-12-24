@@ -1,16 +1,16 @@
-import { addDoc, deleteDoc, deleteField, doc, getDoc, increment, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
+import { addDoc, arrayUnion, deleteDoc, deleteField, doc, getDoc, increment, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, TouchEvent } from 'react'
 import { tiene } from '../cliente'
 import { Hoja, Vacio } from '../componentes'
 import {
-  agotado, col, dinero, ESTADOS, mensajeError, minimoDe, MINIMO_INICIAL, nombreProducto, porAgotarse, quedan, useDoc, type Estado, type Foto, type Producto, type Vitrina,
+  agotado, col, compararProductos, dinero, ESTADOS, mensajeError, minimoDe, MINIMO_INICIAL, nombreProducto, porAgotarse, quedan, useDoc, type Estado, type Foto, type Producto, type Vitrina,
 } from '../datos'
 import { db } from '../firebase'
 import { prepararFoto } from '../fotos'
 import { ICONOS } from '../iconos'
 import Camara from '../camara'
-import { INSTRUCCION_IA, leerDatosPegados, type DatosPegados } from '../pegarDatos'
+import { INSTRUCCION_IA, leerDatosPegados, type DatosPegados, type Pegado } from '../pegarDatos'
 import { BotonEscanear } from '../escaner'
 import ListaEstandar, { listasDeTienda } from './ListaEstandar'
 import { AvisarDueno } from '../avisoVenta'
@@ -61,7 +61,7 @@ export function useFiltro(productos: Producto[], inicial: FiltroEstado = 'dispon
     .filter((p) => pasaEstado(p, estado))
     .filter((p) => !estilo || p.estilo === estilo)
     .filter((p) => `${p.marca} ${p.modelo} ${p.codigo ?? ''} ${p.color ?? ''} ${p.material ?? ''}`.toLowerCase().includes(buscar.trim().toLowerCase()))
-    .sort((a, b) => nombreProducto(a).localeCompare(nombreProducto(b))), [productos, buscar, estado, estilo])
+    .sort(compararProductos), [productos, buscar, estado, estilo])
   return { lista, buscar, setBuscar, estado, setEstado, estilo, setEstilo }
 }
 
@@ -411,6 +411,17 @@ function FormProducto({ ctx, p, onCerrar }: { ctx: Contexto; p?: Producto; onCer
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const poner = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }))
+  // Crear una categoría nueva sin salir del producto (queda en Ajustes para todos).
+  const [nuevaCat, setNuevaCat] = useState<string | null>(null)
+  async function crearCategoria() {
+    const n = (nuevaCat ?? '').trim()
+    if (!n) return
+    const ya = ctx.ajustes.estilos.find((e) => e.toLowerCase() === n.toLowerCase())
+    try {
+      if (!ya) await setDoc(doc(db, 'ajustes', 'general'), { estilos: arrayUnion(n) }, { merge: true })
+      poner('estilo', ya ?? n); setNuevaCat(null)
+    } catch (e) { setError(mensajeError(e)) }
+  }
 
   const [camara, setCamara] = useState(false)
   async function agregarFotos(archivos: FileList | File[] | null) {
@@ -471,7 +482,7 @@ function FormProducto({ ctx, p, onCerrar }: { ctx: Contexto; p?: Producto; onCer
         )}
         {camara && <Camara onFoto={(f) => agregarFotos([f])} onCerrar={() => setCamara(false)} />}
       </div>
-      <PegarDeIA estilos={ctx.ajustes.estilos} onLlenar={(d) => setF((x) => ({ ...x, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v)) }))} />
+      <PegarDeIA estilos={ctx.ajustes.estilos} onLlenar={({ categoriaNueva, ...d }) => { setF((x) => ({ ...x, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v)) })); if (categoriaNueva && ctx.admin) setNuevaCat(categoriaNueva) }} />
       <div className="campos">
         <label className="campo" htmlFor="p-marca">{T.Marca}<input id="p-marca" value={f.marca} onChange={(e) => poner('marca', e.target.value)} placeholder={T.marca === 'marca' && T.producto === 'reloj' ? 'Ej. Casio' : ''} /></label>
         <label className="campo" htmlFor="p-modelo">{T.Modelo}<input id="p-modelo" value={f.modelo} onChange={(e) => poner('modelo', e.target.value)} placeholder={T.producto === 'reloj' ? 'Ej. Edifice EFR-526' : ''} /></label>
@@ -481,11 +492,20 @@ function FormProducto({ ctx, p, onCerrar }: { ctx: Contexto; p?: Producto; onCer
         {tiene('existencias') && <label className="campo" htmlFor="p-cantidad">Cantidad que hay<input id="p-cantidad" type="number" inputMode="numeric" min={0} value={f.cantidad} onChange={(e) => poner('cantidad', e.target.value)} placeholder="Ej. 24" /></label>}
         {tiene('existencias') && <label className="campo" htmlFor="p-minimo">Avisar cuando queden<input id="p-minimo" type="number" inputMode="numeric" min={0} value={f.minimo} onChange={(e) => poner('minimo', e.target.value)} /></label>}
         <label className="campo" htmlFor="p-estilo">{T.Estilo}
-          <select id="p-estilo" value={f.estilo} onChange={(e) => poner('estilo', e.target.value)}>
+          <select id="p-estilo" value={f.estilo} onChange={(e) => (e.target.value === '__nueva' ? setNuevaCat('') : poner('estilo', e.target.value))}>
             <option value="">Sin {T.estilo}</option>
             {ctx.ajustes.estilos.map((e) => <option key={e} value={e}>{e}</option>)}
+            {f.estilo && !ctx.ajustes.estilos.includes(f.estilo) && <option value={f.estilo}>{f.estilo}</option>}
+            {ctx.admin && <option value="__nueva">+ Crear {T.estilo} nueva…</option>}
           </select>
         </label>
+        {nuevaCat !== null && (
+          <div className="fila" style={{ flexWrap: 'nowrap', alignItems: 'end' }}>
+            <label className="campo" style={{ flex: 1 }} htmlFor="p-nuevacat">{T.Estilo} nueva<input id="p-nuevacat" autoFocus value={nuevaCat} onChange={(e) => setNuevaCat(e.target.value)} placeholder="Ej. Pulseras" /></label>
+            <button type="button" className="btn btn-acento" disabled={!nuevaCat.trim()} onClick={crearCategoria}>Crear</button>
+            <button type="button" className="btn btn-borde" aria-label="Cancelar" onClick={() => setNuevaCat(null)}>✕</button>
+          </div>
+        )}
         <label className="campo" htmlFor="p-codigo">{tiene('existencias') ? 'Código de barras (opcional)' : 'Código (opcional)'}<span className="fila" style={{ flexWrap: 'nowrap' }}><input id="p-codigo" style={{ flex: 1 }} value={f.codigo} onChange={(e) => poner('codigo', e.target.value)} />
           {tiene('existencias') && <BotonEscanear onCodigo={(c) => poner('codigo', c)} />}</span></label>
         <label className="campo" htmlFor="p-material">Material<input id="p-material" value={f.material} onChange={(e) => poner('material', e.target.value)} placeholder={T.producto === 'reloj' ? 'Ej. Acero inoxidable' : ''} /></label>
@@ -628,7 +648,7 @@ function Existencias({ p, ctx }: { p: Producto; ctx: Contexto }) {
 
 // Llenar el producto pegando lo que respondió Gemini al ver la foto de la caja.
 const NOMBRES_CAMPOS: Record<keyof DatosPegados, string> = { modelo: T.modelo, marca: T.marca, estilo: T.estilo, descripcion: 'descripción', color: 'color', material: 'material', codigo: 'código' }
-function PegarDeIA({ estilos, onLlenar }: { estilos: string[]; onLlenar: (d: DatosPegados) => void }) {
+function PegarDeIA({ estilos, onLlenar }: { estilos: string[]; onLlenar: (d: Pegado) => void }) {
   const [abierto, setAbierto] = useState(false)
   const [texto, setTexto] = useState('')
   const [aviso, setAviso] = useState('')
@@ -638,10 +658,10 @@ function PegarDeIA({ estilos, onLlenar }: { estilos: string[]; onLlenar: (d: Dat
   }
   function llenar() {
     const d = leerDatosPegados(texto, estilos)
-    const puestos = (Object.keys(d) as (keyof DatosPegados)[]).filter((k) => d[k])
+    const puestos = (Object.keys(NOMBRES_CAMPOS) as (keyof DatosPegados)[]).filter((k) => d[k])
     if (!puestos.length) { setAviso('No encontré datos en ese texto. Pega la respuesta completa de Gemini.'); return }
     onLlenar(d)
-    setAviso(`Listo: ${puestos.map((k) => NOMBRES_CAMPOS[k]).join(', ')}. Revisa y pon el precio${tiene('existencias') ? ' y la cantidad' : ''}.`)
+    setAviso(`Listo: ${puestos.map((k) => NOMBRES_CAMPOS[k]).join(', ')}.${d.categoriaNueva ? ` La ${T.estilo} "${d.categoriaNueva}" no existe todavía: puedes crearla abajo.` : ''} Revisa y pon el precio${tiene('existencias') ? ' y la cantidad' : ''}.`)
     setTexto('')
   }
   if (!abierto) return <button type="button" className="btn btn-borde" onClick={() => setAbierto(true)}>✨ Llenar con la foto de la caja (Gemini)</button>

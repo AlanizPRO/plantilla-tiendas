@@ -1,6 +1,8 @@
 // Llenar un producto con el texto que devuelve una IA (Gemini, ChatGPT…) al leer la foto de la caja.
 // La app no se conecta a ninguna IA: la persona copia la instrucción, la usa en Gemini y pega la respuesta aquí.
 export type DatosPegados = { modelo?: string; marca?: string; estilo?: string; descripcion?: string; color?: string; material?: string; codigo?: string }
+// categoriaNueva: la que dijo la IA cuando no se parece a ninguna de la tienda (se ofrece crearla).
+export type Pegado = DatosPegados & { categoriaNueva?: string }
 
 export const INSTRUCCION_IA = `Mira la foto de este producto (su caja o etiqueta) y responde SOLO con estas líneas, en español, sin nada más:
 Nombre: (nombre corto del producto, como lo diría una vendedora)
@@ -26,7 +28,7 @@ const CAMPOS: [keyof DatosPegados | 'caracteristicas', string[]][] = [
 ]
 const VACIO = /^(\(.*\)|-|—|n\/a|no (se ve|visible|aplica|disponible)|ninguno|ninguna|desconocid[oa]|no especificad[oa])\.?$/i
 
-export function leerDatosPegados(texto: string, estilos: string[]): DatosPegados {
+export function leerDatosPegados(texto: string, estilos: string[]): Pegado {
   const r: Record<string, string> = {}
   let actual = ''
   for (const crudo of texto.split(/\r?\n/)) {
@@ -51,5 +53,6 @@ export function leerDatosPegados(texto: string, estilos: string[]): DatosPegados
   return {
     modelo: limpio('modelo').slice(0, 80), marca: limpio('marca').slice(0, 60), estilo, descripcion: desc,
     color: limpio('color').slice(0, 40), material: limpio('material').slice(0, 40), codigo: limpio('codigo').replace(/[^0-9A-Za-z-]/g, ''),
+    ...(cat && !estilo ? { categoriaNueva: cat.slice(0, 40) } : {}),
   }
 }
