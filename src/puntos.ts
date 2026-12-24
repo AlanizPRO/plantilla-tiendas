@@ -19,7 +19,7 @@ export async function asegurarTarjeta(c: ConTarjeta) {
   if (c.tarjeta) return c.tarjeta
   const codigo = codigoEnlace()
   const lote = writeBatch(db)
-  lote.set(doc(db, 'tarjetas', codigo), { nombre: c.nombre, estrellas: c.estrellas ?? 0, canjes: c.canjes ?? 0, actualizada: serverTimestamp() })
+  lote.set(doc(db, 'tarjetas', codigo), { clienteId: c.id, nombre: c.nombre, estrellas: c.estrellas ?? 0, canjes: c.canjes ?? 0, actualizada: serverTimestamp() })
   lote.update(doc(db, 'clientes', c.id), { tarjeta: codigo })
   await lote.commit()
   return codigo
