@@ -99,7 +99,7 @@ export default function Tienda({ usuario, admin, nombre, telefono, botonTema }: 
               {!admin && <CambiarFoto uid={ctx.uid} foto={miPerfil?.foto} />}
               <div className="lista">
                 <Opcion icono="guia" titulo="Cómo usar la app" texto="Tutorial paso a paso con botones para ir a cada parte" onClick={() => ir('guia')} />
-                <Opcion icono="ayuda" titulo="Preguntas y ayuda" texto="Busca cómo hacer algo, con pasos y botones para ir" onClick={() => ir('ayuda')} />
+                <Opcion icono="ayuda" titulo="Preguntas y ayuda" texto="Escribe tu duda y te sale cómo hacerlo" onClick={() => ir('ayuda')} />
                 {(tiene('proformas') || tiene('selecciones') || tiene('puntos')) && <Opcion icono="equipo" titulo="Clientes" texto={tiene('puntos') ? 'Clientes, su WhatsApp y sus estrellas' : 'Guardar clientes con su WhatsApp, o traerlos de tus contactos'} onClick={() => ir('clientes')} />}
                 {admin && <Opcion icono="equipo" titulo="Colaboradores" texto="Invitar y quitar colaboradores" onClick={() => ir('equipo')} />}
                 <Opcion icono="ventas" titulo="Resumen del mes" texto={tiene('existencias') ? 'Ventas, lo más vendido y, para el dueño, la ganancia' : 'Ventas del mes y, para el dueño, caja y efectivo'} onClick={() => ir('resumen')} />

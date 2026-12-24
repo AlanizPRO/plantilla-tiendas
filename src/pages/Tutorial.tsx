@@ -65,9 +65,13 @@ function lecciones(admin: boolean): Leccion[] {
   ] })
   l.push({ titulo: 'Más', vista: 'mas', boton: 'Ir a Más', pasos: [
     'En Más están Colaboradores, Caja chica, Gastos y Ajustes.',
-    ...(admin && tiene('fotocopias') ? ['En Ajustes → Precios de fotocopias pones cuánto cobras por cara y por escaneo, enmicado o engargolado.'] : []),
+    ...(admin && tiene('fotocopias') ? ['En Ajustes → Precios de fotocopias pones cuánto cobras por cara, el enmicado por tamaño y el engargolado por cantidad de hojas.'] : []),
     `En Ajustes cambias el teléfono de la tienda, las ${T.estilos} y los datos que salen en la proforma.`,
-    'Si tienes dudas, abre "Preguntas y ayuda" y busca lo que quieres hacer.',
+  ] })
+  l.push({ titulo: 'Preguntas y ayuda', vista: 'ayuda', boton: 'Abrir la ayuda', pasos: [
+    'Si tienes una duda, toca Más → "Preguntas y ayuda".',
+    'Escribe tu pregunta con tus palabras, por ejemplo "cómo entrego la regalía" o "precio enmicado". Salen primero las respuestas que más se parecen.',
+    'Cada respuesta trae los pasos y un botón que te lleva directo a esa parte de la app.',
   ] })
   return l
 }
