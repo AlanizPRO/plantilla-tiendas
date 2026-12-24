@@ -37,6 +37,12 @@ function lecciones(admin: boolean): Leccion[] {
     'Si el cliente quiere su recibo, toca "Enviar recibo por WhatsApp".',
     ...(admin ? ['Abajo están las ventas de hoy. Si una venta se hizo mal, toca "Anular" y las unidades vuelven.'] : []),
   ] })
+  if (tiene('selecciones')) l.push({ titulo: 'Enlace para que el cliente elija', vista: 'ventas', boton: 'Ir a Ventas', pasos: [
+    `En Inicio toca "Nueva selección" (o en Ventas, "+ Nueva"). Marca los ${T.productos} que le quieres mostrar y toca "Seguir".`,
+    'Escribe el nombre del cliente y su WhatsApp, y toca "Crear enlace".',
+    'Toca "Enviar por WhatsApp". El cliente abre el enlace sin crear cuenta, ve fotos y precios y toca "Me gusta" en lo que prefiere.',
+    'Cuando responde, en Ventas sale "Ya eligió". De ahí tocas "Hacer proforma" o lo cobras en la Caja.',
+  ] })
   if (tiene('proformas')) l.push({ titulo: 'Proformas', vista: 'ventas', boton: 'Ir a Ventas', pasos: [
     'Una proforma es una cotización con el logo de la tienda que se manda por WhatsApp.',
     'Toca "+ Nueva", agrega lo que pidió el cliente y envíale el enlace.',
