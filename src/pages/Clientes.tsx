@@ -163,7 +163,7 @@ function TarjetaCliente({ ctx, c }: { ctx: Contexto; c: Cliente }) {
       {n >= p.meta && ctx.admin && <button className="btn btn-principal" disabled={ocupado} onClick={hacer(() => entregarRegalia(c, p.meta))}>Entregar regalía (la tarjeta baja {p.meta})</button>}
       <div className="fila">
         <button className="btn btn-acento" disabled={ocupado} onClick={hacer(() => sumarEstrellas(c, 1))}>+1 estrella</button>
-        {n > 0 && <button className="btn btn-borde" disabled={ocupado} onClick={hacer(() => sumarEstrellas(c, -1))}>Quitar 1</button>}
+        {n > 0 && ctx.admin && <button className="btn btn-borde" disabled={ocupado} onClick={hacer(() => sumarEstrellas(c, -1))}>Quitar 1</button>}
       </div>
       <button className="btn btn-whatsapp" disabled={ocupado} onClick={mandar}>{ICONOS.whatsapp}Mandarle su tarjeta por WhatsApp</button>
       {error && <p className="error">{error}</p>}

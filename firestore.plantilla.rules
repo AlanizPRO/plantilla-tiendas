@@ -116,15 +116,29 @@ service cloud.firestore {
     match /clientes/{id} {
       allow read: if esEquipo();
       allow create, update: if esEquipo() && request.resource.data.nombre is string && request.resource.data.nombre.size() > 0
-        && request.resource.data.nombre.size() <= 120 && request.resource.data.get('telefono', '') is string;
+        && request.resource.data.nombre.size() <= 120 && request.resource.data.get('telefono', '') is string
+        && (esAdmin() || estrellasDeVendedor());
       allow delete: if esAdmin();
+    }
+    // Un vendedor solo suma estrellas de una en una; no las baja, no entrega regalías ni cambia la tarjeta ya creada.
+    function estrellasDeVendedor() {
+      let antes = resource == null ? {} : resource.data;
+      let ahora = request.resource.data;
+      return ahora.get('estrellas', 0) in [antes.get('estrellas', 0), antes.get('estrellas', 0) + 1]
+        && ahora.get('canjes', 0) == antes.get('canjes', 0)
+        && (ahora.get('tarjeta', '') == antes.get('tarjeta', '') || antes.get('tarjeta', '') == '');
     }
 
     // Tarjeta de estrellas: el cliente la abre con su código largo (no se puede listar); el equipo suma estrellas.
     match /tarjetas/{id} {
       allow get: if true;
       allow list: if esEquipo();
-      allow create, update: if esEquipo() && request.resource.data.estrellas is number;
+      // Al crearla copia las estrellas que el cliente ya tiene; un vendedor después solo suma de a 1. Los dueños corrigen y entregan regalías.
+      allow create: if esAdmin() || (esEquipo() && request.resource.data.clienteId is string
+        && request.resource.data.estrellas == get(/databases/$(database)/documents/clientes/$(request.resource.data.clienteId)).data.get('estrellas', 0)
+        && request.resource.data.get('canjes', 0) == get(/databases/$(database)/documents/clientes/$(request.resource.data.clienteId)).data.get('canjes', 0));
+      allow update: if esAdmin() || (esEquipo() && request.resource.data.estrellas == resource.data.estrellas + 1
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estrellas', 'nombre', 'actualizada']));
       allow delete: if esAdmin();
     }
 
