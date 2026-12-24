@@ -112,6 +112,14 @@ service cloud.firestore {
       allow update, delete: if esAdmin();
     }
 
+    // Clientes de la tienda (para proformas y enlaces): el equipo los ve, agrega y corrige; el dueño los borra.
+    match /clientes/{id} {
+      allow read: if esEquipo();
+      allow create, update: if esEquipo() && request.resource.data.nombre is string && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 120 && request.resource.data.get('telefono', '') is string;
+      allow delete: if esAdmin();
+    }
+
     // Enlace para el cliente: el código largo es el id. El cliente solo puede marcar lo que le gustó.
     match /selecciones/{id} {
       allow get: if esEquipo() || resource.data.vence > request.time;
