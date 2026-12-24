@@ -36,15 +36,23 @@ export default function SeleccionPublica({ codigo }: { codigo: string }) {
     )
   }
 
-  const telefono = s.telefonoVendedor || ajustes.telefono
+  // A dónde llega la respuesta: el WhatsApp del vendedor que mandó el enlace o, si no tiene, el de la tienda.
+  const telefono = s.telefonoVendedor || ajustes.whatsappAvisos || ajustes.telefono
   const gustados = s.items.filter((i) => elegidos.includes(i.id))
-  const textoVendedor = `Hola ${s.vendedorNombre.split(' ')[0]}, soy ${s.cliente.nombre}. Ya marqué lo que me gustó: ${gustados.map(nombreProducto).join(', ') || 'ninguno'}.${nota ? ` ${nota}` : ''}`
+  const textoVendedor = [
+    `Hola ${s.vendedorNombre.split(' ')[0]}, soy ${s.cliente.nombre}.`,
+    gustados.length ? 'Me gustó:' : 'No me gustó ninguno de esta vez.',
+    ...gustados.map((i) => `• ${nombreProducto(i)}${s.mostrarPrecios ? ` — ${dinero(i.precio, ajustes.moneda)}` : ''}`),
+    ...(nota.trim() ? ['', nota.trim()] : []),
+  ].join('\n')
 
   async function enviar() {
     setEnviando(true); setError('')
     try {
       await updateDoc(doc(db, 'selecciones', codigo), { elegidos, nota: nota.trim().slice(0, 500), estado: 'respondida', respondida: serverTimestamp() })
       setEnviado(true)
+      // La respuesta también le llega a la tienda por WhatsApp, con el mensaje ya escrito: el cliente solo toca Enviar.
+      if (telefono) location.href = enlaceWhatsApp(telefono, textoVendedor)
     } catch (e) { setError(mensajeError(e)) } finally { setEnviando(false) }
   }
 
@@ -79,13 +87,14 @@ export default function SeleccionPublica({ codigo }: { codigo: string }) {
           <label className="campo" htmlFor="nota">¿Algo más que quieras decir? (opcional)
             <textarea id="nota" value={nota} maxLength={500} onChange={(e) => setNota(e.target.value)} placeholder={`Ej. ¿Lo tienen en otro color? ¿Hacen descuento por 2 ${T.productos}?`} /></label>
           {error && <p className="error">{error}</p>}
-          <button className="btn btn-principal" disabled={enviando} onClick={enviar}>{enviando ? 'Enviando…' : `Enviar mi elección (${elegidos.length})`}</button>
+          <button className="btn btn-principal" disabled={enviando} onClick={enviar}>{ICONOS.whatsapp}{enviando ? 'Enviando…' : telefono ? `Enviar mi elección por WhatsApp (${elegidos.length})` : `Enviar mi elección (${elegidos.length})`}</button>
           {s.vence && <p className="suave chico">Puedes cambiar tu elección hasta el {fechaCorta(s.vence.toDate())}.</p>}
         </div>
       ) : (
         <div className="panel">
           <p className="ok">¡Listo! {s.vendedorNombre.split(' ')[0]} ya ve lo que elegiste y te prepara la proforma.</p>
-          {telefono && <a className="btn btn-whatsapp" href={enlaceWhatsApp(telefono, textoVendedor)} target="_blank" rel="noreferrer">{ICONOS.whatsapp}Avisarle por WhatsApp</a>}
+          {telefono && <p className="suave chico">Si no se abrió WhatsApp, toca aquí para mandar tu elección:</p>}
+          {telefono && <a className="btn btn-whatsapp" href={enlaceWhatsApp(telefono, textoVendedor)} target="_blank" rel="noreferrer">{ICONOS.whatsapp}Mandar por WhatsApp</a>}
           <button className="btn btn-borde" onClick={() => setEnviado(false)}>Cambiar mi elección</button>
         </div>
       )}
