@@ -10,6 +10,7 @@ import { db } from '../firebase'
 import { ICONOS } from '../iconos'
 import { AvisarDueno } from '../avisoVenta'
 import { T } from '../textos'
+import DocumentoProforma, { type ProformaVista } from '../publico/DocumentoProforma'
 import { Filtros, lugarDe, Tarjeta, useFiltro } from './Inventario'
 import type { Contexto } from './Tienda'
 
@@ -27,6 +28,49 @@ type Abierto =
   | { tipo: 'nueva-seleccion' } | { tipo: 'seleccion'; id: string }
   | { tipo: 'proforma'; id: string } | { tipo: 'editar-proforma'; p?: Proforma; desde?: Seleccion }
 
+// ---------- Datos del cliente ----------
+type Conocido = { nombre: string; telefono: string }
+// Clientes que ya tienen proforma o enlace: al escribir el nombre se ofrece y se llena su WhatsApp.
+function clientesConocidos(listas: { cliente: { nombre: string; telefono?: string } }[][]): Conocido[] {
+  const m = new Map<string, Conocido>()
+  for (const l of listas) for (const x of l) {
+    const nombre = (x.cliente?.nombre ?? '').trim(); const telefono = (x.cliente?.telefono ?? '').trim()
+    if (nombre && telefono && !m.has(nombre.toLowerCase())) m.set(nombre.toLowerCase(), { nombre, telefono })
+  }
+  return [...m.values()]
+}
+type Contactos = { select: (p: string[], o: { multiple: boolean }) => Promise<{ name?: string[]; tel?: string[] }[]> }
+const agenda = (): Contactos | undefined => (navigator as unknown as { contacts?: Contactos }).contacts
+
+// Nombre y WhatsApp del cliente: con sugerencias de clientes anteriores y botón para elegirlo de los contactos del celular.
+function CamposCliente({ id, nombre, telefono, conocidos, poner, obligatorio }: { id: string; nombre: string; telefono: string; conocidos: Conocido[]; poner: (c: Conocido) => void; obligatorio?: boolean }) {
+  const [aviso, setAviso] = useState('')
+  async function deContactos() {
+    setAviso('')
+    try {
+      const [c] = await agenda()!.select(['name', 'tel'], { multiple: false })
+      if (c) poner({ nombre: c.name?.[0] ?? nombre, telefono: c.tel?.[0] ?? telefono })
+    } catch { setAviso('No se pudieron abrir los contactos. Escribe el número.') }
+  }
+  return (
+    <>
+      <div className="campos">
+        <label className="campo" htmlFor={`${id}-nombre`}>Nombre del cliente{obligatorio ? ' *' : ''}
+          <input id={`${id}-nombre`} list={`${id}-conocidos`} value={nombre} autoComplete="off" onChange={(e) => {
+            const v = e.target.value; const c = conocidos.find((x) => x.nombre.toLowerCase() === v.trim().toLowerCase())
+            poner({ nombre: v, telefono: c && !telefono ? c.telefono : telefono })
+          }} />
+        </label>
+        <datalist id={`${id}-conocidos`}>{conocidos.map((c) => <option key={c.nombre} value={c.nombre}>{c.telefono}</option>)}</datalist>
+        <label className="campo" htmlFor={`${id}-tel`}>WhatsApp del cliente<input id={`${id}-tel`} type="tel" inputMode="tel" value={telefono} onChange={(e) => poner({ nombre, telefono: e.target.value })} placeholder="Ej. 8888 8888" /></label>
+      </div>
+      {agenda() && <button type="button" className="btn btn-borde" onClick={deContactos}>{ICONOS.whatsapp} Elegir de mis contactos</button>}
+      {!telefono && <p className="suave chico">Si lo dejas vacío, WhatsApp te deja elegir el chat al enviar.</p>}
+      {aviso && <p className="error">{aviso}</p>}
+    </>
+  )
+}
+
 function abiertoInicial(accion: string): Abierto | null {
   if (accion === 'nueva-seleccion') return { tipo: 'nueva-seleccion' }
   if (accion === 'nueva-proforma') return { tipo: 'editar-proforma' }
@@ -43,6 +87,7 @@ export default function Ventas({ ctx, selecciones, accion }: { ctx: Contexto; se
   const proformas = mias(proformasTodas)
   const cerrar = () => setAbierto(null)
   const seleccion = abierto?.tipo === 'seleccion' ? selecciones.find((s) => s.id === abierto.id) : undefined
+  const conocidos = clientesConocidos([proformasTodas, selecciones])
   const proforma = abierto?.tipo === 'proforma' ? proformasTodas.find((p) => p.id === abierto.id) : undefined
 
   return (
@@ -97,11 +142,11 @@ export default function Ventas({ ctx, selecciones, accion }: { ctx: Contexto; se
         </>
       )}
 
-      {abierto?.tipo === 'nueva-seleccion' && <NuevaSeleccion ctx={ctx} onCerrar={cerrar} onCreada={(id) => setAbierto({ tipo: 'seleccion', id })} />}
+      {abierto?.tipo === 'nueva-seleccion' && <NuevaSeleccion ctx={ctx} conocidos={conocidos} onCerrar={cerrar} onCreada={(id) => setAbierto({ tipo: 'seleccion', id })} />}
       {abierto?.tipo === 'seleccion' && seleccion && <DetalleSeleccion ctx={ctx} s={seleccion} onCerrar={cerrar}
         onProforma={() => setAbierto({ tipo: 'editar-proforma', desde: seleccion })} />}
       {abierto?.tipo === 'proforma' && proforma && <DetalleProforma ctx={ctx} p={proforma} onCerrar={cerrar} onEditar={() => setAbierto({ tipo: 'editar-proforma', p: proforma })} />}
-      {abierto?.tipo === 'editar-proforma' && <EditorProforma ctx={ctx} p={abierto.p} desde={abierto.desde} onCerrar={cerrar}
+      {abierto?.tipo === 'editar-proforma' && <EditorProforma ctx={ctx} conocidos={conocidos} p={abierto.p} desde={abierto.desde} onCerrar={cerrar}
         onGuardada={(id) => { setPestana('proformas'); setAbierto({ tipo: 'proforma', id }) }} />}
     </section>
   )
@@ -130,7 +175,7 @@ const aItem = (p: Producto): ItemSeleccion => ({
 })
 
 // ---------- Nueva selección ----------
-function NuevaSeleccion({ ctx, onCerrar, onCreada }: { ctx: Contexto; onCerrar: () => void; onCreada: (id: string) => void }) {
+function NuevaSeleccion({ ctx, conocidos, onCerrar, onCreada }: { ctx: Contexto; conocidos: Conocido[]; onCerrar: () => void; onCreada: (id: string) => void }) {
   const [paso, setPaso] = useState<1 | 2>(1)
   const [elegidos, setElegidos] = useState<string[]>([])
   const [nombre, setNombre] = useState('')
@@ -167,9 +212,8 @@ function NuevaSeleccion({ ctx, onCerrar, onCreada }: { ctx: Contexto; onCerrar: 
       {paso === 2 && (
         <>
           <p className="suave">2 de 2 · ¿Para quién es?</p>
+          <CamposCliente id="s" obligatorio nombre={nombre} telefono={telefono} conocidos={conocidos} poner={(c) => { setNombre(c.nombre); setTelefono(c.telefono) }} />
           <div className="campos">
-            <label className="campo" htmlFor="s-nombre">Nombre del cliente *<input id="s-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="off" /></label>
-            <label className="campo" htmlFor="s-tel">WhatsApp del cliente<input id="s-tel" type="tel" inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="Ej. 8888 8888" /></label>
             <label className="campo" htmlFor="s-dias">El enlace dura
               <select id="s-dias" value={dias} onChange={(e) => setDias(Number(e.target.value))}>
                 {[1, 3, 7, 15, 30].map((d) => <option key={d} value={d}>{d} {d === 1 ? 'día' : 'días'}</option>)}
@@ -252,7 +296,7 @@ function DetalleSeleccion({ ctx, s, onCerrar, onProforma }: { ctx: Contexto; s: 
 }
 
 // ---------- Proformas ----------
-function EditorProforma({ ctx, p, desde, onCerrar, onGuardada }: { ctx: Contexto; p?: Proforma; desde?: Seleccion; onCerrar: () => void; onGuardada: (id: string) => void }) {
+function EditorProforma({ ctx, conocidos, p, desde, onCerrar, onGuardada }: { ctx: Contexto; conocidos: Conocido[]; p?: Proforma; desde?: Seleccion; onCerrar: () => void; onGuardada: (id: string) => void }) {
   const desdeItems = desde ? desde.items.filter((i) => desde.elegidos.length === 0 || desde.elegidos.includes(i.id)) : []
   const [cliente, setCliente] = useState(p?.cliente ?? desde?.cliente ?? { nombre: '', telefono: '' })
   const [items, setItems] = useState<ItemProforma[]>(p?.items ?? desdeItems.map((i) => ({ productoId: i.id, descripcion: nombreProducto(i), precio: i.precio, cantidad: 1, miniatura: i.miniatura ?? '' })))
@@ -261,6 +305,7 @@ function EditorProforma({ ctx, p, desde, onCerrar, onGuardada }: { ctx: Contexto
   const [garantia, setGarantia] = useState(p?.garantia ?? ctx.ajustes.garantia)
   const [nota, setNota] = useState(p?.nota ?? ctx.ajustes.notaProforma)
   const [eligiendo, setEligiendo] = useState(false)
+  const [viendo, setViendo] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const moneda = p?.moneda ?? ctx.ajustes.moneda
@@ -306,12 +351,30 @@ function EditorProforma({ ctx, p, desde, onCerrar, onGuardada }: { ctx: Contexto
     )
   }
 
+  // Vista previa: la proforma tal como la verá el cliente, antes de guardarla y mandarla.
+  if (viendo) {
+    const vista: ProformaVista = {
+      numero: p?.numero ?? '', cliente: { nombre: cliente.nombre.trim(), telefono: (cliente.telefono ?? '').trim() },
+      items: items.filter((i) => i.descripcion.trim()).map((i) => ({ ...i, precio: Number(i.precio) || 0, cantidad: Math.max(1, Number(i.cantidad) || 1) })),
+      descuento: Number(descuento) || 0, moneda, validezDias: validez, garantia: garantia.trim(), nota: nota.trim(),
+      vendedorNombre: p?.vendedorNombre ?? ctx.nombre, estado: p?.estado ?? 'borrador', creada: p?.creada,
+    }
+    return (
+      <Hoja titulo="Vista previa" onCerrar={() => setViendo(false)}>
+        <p className="suave chico">Así la verá el cliente. Todavía no se ha guardado ni enviado.</p>
+        <DocumentoProforma p={vista} ajustes={ctx.ajustes} vistaPrevia />
+        {error && <p className="error">{error}</p>}
+        <div className="fila">
+          <button className="btn btn-borde" onClick={() => setViendo(false)}>Volver a editar</button>
+          <button className="btn btn-principal" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Se ve bien, guardar'}</button>
+        </div>
+      </Hoja>
+    )
+  }
+
   return (
     <Hoja titulo={p ? `Editar ${p.numero}` : 'Nueva proforma'} onCerrar={onCerrar}>
-      <div className="campos">
-        <label className="campo" htmlFor="pf-nombre">Cliente<input id="pf-nombre" value={cliente.nombre} onChange={(e) => setCliente({ ...cliente, nombre: e.target.value })} /></label>
-        <label className="campo" htmlFor="pf-tel">WhatsApp<input id="pf-tel" type="tel" inputMode="tel" value={cliente.telefono ?? ''} onChange={(e) => setCliente({ ...cliente, telefono: e.target.value })} /></label>
-      </div>
+      <CamposCliente id="pf" nombre={cliente.nombre} telefono={cliente.telefono ?? ''} conocidos={conocidos} poner={setCliente} />
       <div className="panel">
         <h3>Detalle</h3>
         {items.length === 0 && <p className="suave chico">Todavía no hay nada. Agrega {T.productos} del inventario o escribe una línea (por ejemplo, un servicio).</p>}
@@ -340,7 +403,10 @@ function EditorProforma({ ctx, p, desde, onCerrar, onGuardada }: { ctx: Contexto
       <label className="campo" htmlFor="pf-nota">Nota<textarea id="pf-nota" value={nota} onChange={(e) => setNota(e.target.value)} /></label>
       <p style={{ fontSize: '1.3rem', fontWeight: 800 }}>Total: {dinero(total, moneda)}</p>
       {error && <p className="error">{error}</p>}
-      <button className="btn btn-principal" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar proforma'}</button>
+      <div className="fila">
+        <button className="btn btn-borde" disabled={!items.some((i) => i.descripcion.trim())} onClick={() => { setError(''); setViendo(true) }}>{ICONOS.imprimir}Vista previa</button>
+        <button className="btn btn-principal" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar proforma'}</button>
+      </div>
     </Hoja>
   )
 }
