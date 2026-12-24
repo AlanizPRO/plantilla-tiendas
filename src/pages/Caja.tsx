@@ -201,7 +201,7 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
         </div>
       )}
 
-      {eligiendo && <ElegirCliente clientes={clientes} onElegir={(c) => { setClienteVenta(c); setEligiendo(false) }} onCerrar={() => setEligiendo(false)} />}
+      {eligiendo && <ElegirCliente ctx={ctx} clientes={clientes} onElegir={(c) => { setClienteVenta(c); setEligiendo(false) }} onCerrar={() => setEligiendo(false)} />}
       {copias && <Fotocopias ctx={ctx} onAgregar={agregarServicio} onCerrar={() => setCopias(false)} />}
 
       {listo && (

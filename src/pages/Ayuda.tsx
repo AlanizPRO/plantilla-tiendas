@@ -28,7 +28,7 @@ function preguntas(): Pregunta[] {
       ejemplo: 'Traes a 20 clientas de tus contactos de una vez y luego solo escribes "Mar" para elegir a María.', vista: 'clientes', boton: 'Ir a Clientes' })
   if (tiene('puntos')) lista.push(
     { tema: 'Vender', pregunta: '¿Cómo funciona la tarjeta de estrellas?', palabras: 'tarjeta estrellas puntos fidelidad qr regalía premio cliente',
-      pasos: ['En Más → Clientes, abre al cliente y toca "Mandarle su tarjeta por WhatsApp". Le llega un enlace con sus estrellas y un código QR.', 'Al cobrar en la Caja, toca "Cliente con tarjeta" y elígelo, o escanea el QR de su tarjeta con la cámara.', 'Al cobrar se le suma 1 estrella. Su tarjeta se actualiza sola.', 'Al llegar a la meta, la Caja avisa. Entrega la regalía y toca "Entregar regalía" en Clientes (solo dueños).', 'La meta, la regalía y la compra mínima (por ejemplo, solo compras de C$100 o más) se cambian en Ajustes.'],
+      pasos: ['En Más → Clientes, abre al cliente y toca "Mandarle su tarjeta por WhatsApp". Le llega un enlace con sus estrellas y un código QR.', 'Al cobrar en la Caja, toca "Cliente con tarjeta" y elígelo, o escanea el QR de su tarjeta con la cámara. Si es nuevo, toca "+ Nuevo cliente" ahí mismo.', 'Al cobrar se le suma 1 estrella. Su tarjeta se actualiza sola.', 'Al llegar a la meta, la Caja avisa. Entrega la regalía y toca "Entregar regalía" en Clientes (solo dueños).', 'La meta, la regalía y la compra mínima (por ejemplo, solo compras de C$100 o más) se cambian en Ajustes.'],
       ejemplo: 'María compra aretes: escaneas su QR, cobras, y su tarjeta pasa de 3 a 4 estrellas.', vista: 'clientes', boton: 'Ir a Clientes' },
     { tema: 'Vender', pregunta: '¿Cómo entrego la regalía de la tarjeta?', palabras: 'regalia regalo premio entregar canjear estrellas completo diez', soloDueno: true,
       pasos: ['Toca Más → Clientes y abre al cliente. Si ya completó, dice "Ganó su regalía".', 'Entrégale su regalo.', 'Toca "Entregar regalía". La tarjeta baja las estrellas de la meta y sigue juntando.'], vista: 'clientes', boton: 'Ir a Clientes' },
@@ -55,6 +55,8 @@ function preguntas(): Pregunta[] {
     { tema: 'Vender', pregunta: '¿Cómo hago una venta?', palabras: 'vender cobrar caja venta cliente',
       pasos: ['Toca Caja.', `Busca el ${T.producto} por nombre o escanea su código con la cámara.`, 'Tócalo para agregarlo. Con + y − cambias la cantidad.', 'Elige Efectivo, Transferencia o Tarjeta.', 'Toca "Cobrar".'],
       ejemplo: 'Una clienta lleva 2 aretes de C$ 80: busca "aretes", tócalos dos veces y cobra C$ 160.', vista: 'vender', boton: 'Ir a la Caja' },
+    { tema: 'Vender', pregunta: '¿Y si el cliente no está registrado?', palabras: 'cliente de paso sin registrar generico nuevo esporadico desconocido venta',
+      pasos: ['Vende normal en la Caja: elegir cliente es opcional. La venta se guarda igual, solo sin nombre y sin estrellas.', 'Si quiere juntar estrellas, toca "Cliente con tarjeta" → "+ Nuevo cliente", escribe su nombre y WhatsApp, y queda elegido para esta venta.'], vista: 'vender', boton: 'Ir a la Caja' },
     { tema: 'Vender', pregunta: '¿Cómo sé cuánto vuelto dar?', palabras: 'vuelto cambio efectivo billete pagó con',
       pasos: ['En la Caja, deja elegido Efectivo.', 'En "Te pagó con" escribe el billete que te dio.', 'La app muestra el vuelto debajo.'],
       ejemplo: 'Total C$ 160 y te paga con C$ 200: el vuelto es C$ 40.', vista: 'vender', boton: 'Ir a la Caja' },

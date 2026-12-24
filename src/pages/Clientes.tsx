@@ -103,7 +103,7 @@ export default function Clientes({ ctx, onProforma }: { ctx: Contexto; onProform
   )
 }
 
-function EditarCliente({ ctx, c, clientes, onCerrar }: { ctx: Contexto; c?: Cliente; clientes: Cliente[]; onCerrar: () => void }) {
+function EditarCliente({ ctx, c, clientes, onCerrar, onNuevo }: { ctx: Contexto; c?: Cliente; clientes: Cliente[]; onCerrar: () => void; onNuevo?: (c: Cliente) => void }) {
   const [nombre, setNombre] = useState(c?.nombre ?? '')
   const [telefono, setTelefono] = useState(c?.telefono ?? '')
   const [nota, setNota] = useState(c?.nota ?? '')
@@ -124,7 +124,10 @@ function EditarCliente({ ctx, c, clientes, onCerrar }: { ctx: Contexto; c?: Clie
     try {
       const datos = { nombre: nombre.trim(), telefono: telefono.trim(), nota: nota.trim() }
       if (c) await updateDoc(doc(db, 'clientes', c.id), datos)
-      else await addDoc(col('clientes'), { ...datos, creadoPor: ctx.uid, creado: serverTimestamp() })
+      else {
+        const ref = await addDoc(col('clientes'), { ...datos, creadoPor: ctx.uid, creado: serverTimestamp() })
+        onNuevo?.({ id: ref.id, ...datos, estrellas: 0 })
+      }
       onCerrar()
     } catch (e) { setError(mensajeError(e)); setGuardando(false) }
   }
@@ -172,8 +175,9 @@ function TarjetaCliente({ ctx, c }: { ctx: Contexto; c: Cliente }) {
 }
 
 // Elegir el cliente de una venta: de la lista o escaneando el QR de su tarjeta.
-export function ElegirCliente({ clientes, onElegir, onCerrar }: { clientes: Cliente[]; onElegir: (c: Cliente) => void; onCerrar: () => void }) {
+export function ElegirCliente({ ctx, clientes, onElegir, onCerrar }: { ctx: Contexto; clientes: Cliente[]; onElegir: (c: Cliente) => void; onCerrar: () => void }) {
   const [buscar, setBuscar] = useState('')
+  const [nuevo, setNuevo] = useState(false)
   const [error, setError] = useState('')
   const b = normal(buscar)
   const lista = clientes.filter((c) => !b || normal(`${c.nombre} ${c.telefono}`).includes(b)).slice(0, 30)
@@ -182,6 +186,8 @@ export function ElegirCliente({ clientes, onElegir, onCerrar }: { clientes: Clie
     const c = codigo && clientes.find((x) => x.tarjeta === codigo)
     if (c) onElegir(c); else setError('Ese código no es una tarjeta de esta tienda.')
   }
+  // Cliente nuevo desde la Caja: se registra y queda elegido para esta venta.
+  if (nuevo) return <EditarCliente ctx={ctx} clientes={clientes} onCerrar={() => setNuevo(false)} onNuevo={onElegir} />
   return (
     <Hoja titulo="¿Quién compra?" onCerrar={onCerrar}>
       <div className="fila" style={{ flexWrap: 'nowrap' }}>
@@ -190,6 +196,7 @@ export function ElegirCliente({ clientes, onElegir, onCerrar }: { clientes: Clie
         <BotonEscanear onCodigo={leido} texto="Tarjeta" />
       </div>
       {error && <p className="error">{error}</p>}
+      <button type="button" className="btn btn-acento" onClick={() => setNuevo(true)}>+ Nuevo cliente</button>
       <div className="lista">
         {lista.map((c) => (
           <button key={c.id} className="fila-item" onClick={() => onElegir(c)}>
@@ -198,7 +205,7 @@ export function ElegirCliente({ clientes, onElegir, onCerrar }: { clientes: Clie
           </button>
         ))}
       </div>
-      {clientes.length === 0 && <p className="suave">Todavía no hay clientes. Agrégalos en Más → Clientes.</p>}
+      {clientes.length === 0 && <p className="suave">Todavía no hay clientes. Toca "+ Nuevo cliente" para registrar a esta persona.</p>}
       {clientes.length > 0 && lista.length === 0 && <p className="suave">No encontré "{buscar}".</p>}
     </Hoja>
   )
