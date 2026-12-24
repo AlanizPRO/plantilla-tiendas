@@ -15,6 +15,9 @@ function preguntas(): Pregunta[] {
       pasos: [`Toca ${T.Productos} y abre el ${T.producto}.`, 'Toca Editar.', 'Cambia el precio y toca Guardar.'], vista: 'inventario', boton: `Ir a ${T.Productos}` },
     { tema: T.Productos, pregunta: `¿Cómo borro un ${T.producto} que ya no tenemos?`, palabras: 'borrar eliminar quitar producto ya no hay descontinuado', soloDueno: true,
       pasos: [`Toca ${T.Productos} y abre el ${T.producto}.`, 'Toca Editar.', 'Abajo toca "Borrar" y confirma.'], vista: 'inventario', boton: `Ir a ${T.Productos}` },
+    { tema: T.Productos, pregunta: `¿Cómo lleno un ${T.producto} con la foto de la caja?`, palabras: 'gemini foto caja etiqueta llenar automatico pegar copiar inteligencia artificial ia datos',
+      pasos: [`Toca ${T.Productos} → "+ Nuevo" → "Llenar con la foto de la caja (Gemini)".`, 'Toca "Copiar instrucción" y luego "Abrir Gemini".', 'En Gemini pega la instrucción y sube la foto de la caja o etiqueta.', 'Copia lo que responde Gemini, vuelve a la app, pégalo y toca "Llenar los campos".', 'Revisa, pon el costo, el precio y la cantidad, y toca Guardar.'],
+      ejemplo: 'Foto de un labial: se llenan nombre, marca, categoría, descripción, color y código.', vista: 'inventario', boton: `Ir a ${T.Productos}` },
   ]
   if (((cliente as { listas?: string[] }).listas ?? []).length) lista.unshift(
     { tema: T.Productos, pregunta: `¿Cómo agrego muchos ${T.productos} rápido?`, palabras: 'lista estándar varios muchos rápido librería cuadernos lápices',

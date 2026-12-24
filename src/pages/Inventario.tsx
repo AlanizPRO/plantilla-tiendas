@@ -10,6 +10,7 @@ import { db } from '../firebase'
 import { prepararFoto } from '../fotos'
 import { ICONOS } from '../iconos'
 import Camara from '../camara'
+import { INSTRUCCION_IA, leerDatosPegados, type DatosPegados } from '../pegarDatos'
 import { BotonEscanear } from '../escaner'
 import ListaEstandar, { listasDeTienda } from './ListaEstandar'
 import { AvisarDueno } from '../avisoVenta'
@@ -470,6 +471,7 @@ function FormProducto({ ctx, p, onCerrar }: { ctx: Contexto; p?: Producto; onCer
         )}
         {camara && <Camara onFoto={(f) => agregarFotos([f])} onCerrar={() => setCamara(false)} />}
       </div>
+      <PegarDeIA estilos={ctx.ajustes.estilos} onLlenar={(d) => setF((x) => ({ ...x, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v)) }))} />
       <div className="campos">
         <label className="campo" htmlFor="p-marca">{T.Marca}<input id="p-marca" value={f.marca} onChange={(e) => poner('marca', e.target.value)} placeholder={T.marca === 'marca' && T.producto === 'reloj' ? 'Ej. Casio' : ''} /></label>
         <label className="campo" htmlFor="p-modelo">{T.Modelo}<input id="p-modelo" value={f.modelo} onChange={(e) => poner('modelo', e.target.value)} placeholder={T.producto === 'reloj' ? 'Ej. Edifice EFR-526' : ''} /></label>
@@ -620,6 +622,47 @@ function Existencias({ p, ctx }: { p: Producto; ctx: Contexto }) {
       )}
       {error && <p className="error">{error}</p>}
       {ok && <p className="ok">{ok}</p>}
+    </div>
+  )
+}
+
+// Llenar el producto pegando lo que respondió Gemini al ver la foto de la caja.
+const NOMBRES_CAMPOS: Record<keyof DatosPegados, string> = { modelo: T.modelo, marca: T.marca, estilo: T.estilo, descripcion: 'descripción', color: 'color', material: 'material', codigo: 'código' }
+function PegarDeIA({ estilos, onLlenar }: { estilos: string[]; onLlenar: (d: DatosPegados) => void }) {
+  const [abierto, setAbierto] = useState(false)
+  const [texto, setTexto] = useState('')
+  const [aviso, setAviso] = useState('')
+  async function copiar() {
+    try { await navigator.clipboard.writeText(INSTRUCCION_IA); setAviso('Instrucción copiada ✓ Ábrela en Gemini, pégala y súbele la foto de la caja.') }
+    catch { setAviso('No se pudo copiar. Mantén presionado el texto de abajo para copiarlo.'); setTexto(INSTRUCCION_IA) }
+  }
+  function llenar() {
+    const d = leerDatosPegados(texto, estilos)
+    const puestos = (Object.keys(d) as (keyof DatosPegados)[]).filter((k) => d[k])
+    if (!puestos.length) { setAviso('No encontré datos en ese texto. Pega la respuesta completa de Gemini.'); return }
+    onLlenar(d)
+    setAviso(`Listo: ${puestos.map((k) => NOMBRES_CAMPOS[k]).join(', ')}. Revisa y pon el precio${tiene('existencias') ? ' y la cantidad' : ''}.`)
+    setTexto('')
+  }
+  if (!abierto) return <button type="button" className="btn btn-borde" onClick={() => setAbierto(true)}>✨ Llenar con la foto de la caja (Gemini)</button>
+  return (
+    <div className="panel destacado" style={{ margin: 0 }}>
+      <h3>Llenar con Gemini</h3>
+      <ol className="chico" style={{ margin: '0 0 8px 18px', padding: 0, lineHeight: 1.5 }}>
+        <li>Toca "Copiar instrucción".</li>
+        <li>Abre Gemini, pega la instrucción y súbele la foto de la caja o etiqueta.</li>
+        <li>Copia lo que responde, pégalo aquí y toca "Llenar los campos".</li>
+      </ol>
+      <div className="fila">
+        <button type="button" className="btn btn-acento" onClick={copiar}>Copiar instrucción</button>
+        <a className="btn btn-borde" href="https://gemini.google.com/app" target="_blank" rel="noreferrer">Abrir Gemini</a>
+      </div>
+      <label className="campo" htmlFor="p-pegar">Respuesta de Gemini<textarea id="p-pegar" rows={6} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={'Nombre: …\nMarca: …\nDescripción: …'} /></label>
+      {aviso && <p className="chico" role="status">{aviso}</p>}
+      <div className="fila">
+        <button type="button" className="btn btn-principal" disabled={!texto.trim()} onClick={llenar}>Llenar los campos</button>
+        <button type="button" className="btn btn-borde" onClick={() => { setAbierto(false); setAviso('') }}>Cerrar</button>
+      </div>
     </div>
   )
 }
