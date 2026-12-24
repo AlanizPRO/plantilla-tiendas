@@ -63,6 +63,7 @@ export type Ajustes = {
   imagenPago?: boolean                        // hay imagen de formas de pago en pagos/formas (no se sube desde esta plantilla todavía)
   catalogoMensaje?: string                    // mensaje propio de la portada (si está vacío, el del tema)
   catalogoFondos?: Record<string, string>     // temas con foto propia: id del tema → miniatura (la foto grande va en fondos/{id})
+  listaQuitados?: string[]                    // productos de la lista estándar que la tienda no vende (no se muestran)
   copias?: { precios: Record<string, number>; extras: { nombre: string; precio: number; unidad: string }[] } // precios de fotocopias
 }
 

@@ -1,4 +1,4 @@
-import { doc, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { arrayRemove, arrayUnion, doc, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore'
 import { useMemo, useState } from 'react'
 import { cliente, tiene } from '../cliente'
 import { Hoja } from '../componentes'
@@ -26,6 +26,9 @@ export default function ListaEstandar({ ctx, onCerrar, onListo }: { ctx: Context
   const [elegidos, setElegidos] = useState<Record<string, Elegido>>({})
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
+  // Lo que la tienda no vende: el dueño lo quita de la lista y queda guardado en Ajustes.
+  const [quitados, setQuitados] = useState<string[]>(ctx.ajustes.listaQuitados ?? [])
+  const [verQuitados, setVerQuitados] = useState(false)
   const existencias = tiene('existencias')
   const yaHay = useMemo(() => new Set(ctx.productos.map((p) => normal(`${p.marca} ${p.modelo}`))), [ctx.productos])
   const b = normal(buscar)
@@ -33,12 +36,25 @@ export default function ListaEstandar({ ctx, onCerrar, onListo }: { ctx: Context
     .filter((l) => !lista || l.id === lista)
     .flatMap((l) => l.productos.map((nombre) => ({ nombre, lista: l })))
     .filter((f) => !b || normal(f.nombre).includes(b))
+    .filter((f) => quitados.includes(f.nombre) === verQuitados)
   const marcados = Object.entries(elegidos)
   const poner = (nombre: string, k: 'precio' | 'cantidad' | 'nombre' | 'descripcion', v: string) => setElegidos((e) => ({ ...e, [nombre]: { ...e[nombre], [k]: v } }))
   const marcar = (nombre: string, listaId: string) => setElegidos((e) => {
     if (e[nombre]) { const resto = { ...e }; delete resto[nombre]; return resto }
     return { ...e, [nombre]: { lista: listaId, precio: '', cantidad: '', nombre, descripcion: '' } }
   })
+
+  async function quitar(nombre: string, sacar: boolean) {
+    setError('')
+    setQuitados((q) => (sacar ? [...q, nombre] : q.filter((x) => x !== nombre)))
+    if (sacar) setElegidos((e) => { const resto = { ...e }; delete resto[nombre]; return resto })
+    try {
+      await setDoc(doc(db, 'ajustes', 'general'), { listaQuitados: sacar ? arrayUnion(nombre) : arrayRemove(nombre) }, { merge: true })
+    } catch (e) {
+      setQuitados((q) => (sacar ? q.filter((x) => x !== nombre) : [...q, nombre]))
+      setError(mensajeError(e))
+    }
+  }
 
   async function agregar() {
     const sinPrecio = marcados.filter(([, e]) => !(Number(e.precio) > 0)).map(([n]) => n)
@@ -65,7 +81,7 @@ export default function ListaEstandar({ ctx, onCerrar, onListo }: { ctx: Context
 
   return (
     <Hoja titulo={T.lista} onCerrar={onCerrar}>
-      <p className="suave chico">Marca los {T.productos} que vendes. Puedes cambiar el nombre, agregar una descripción y escribir su precio{existencias ? ' y cuántos hay' : ''}. Después puedes agregarles foto y código de barras.</p>
+      <p className="suave chico">Marca los {T.productos} que vendes. Puedes cambiar el nombre, agregar una descripción y escribir su precio{existencias ? ' y cuántos hay' : ''}. Después puedes agregarles foto y código de barras.{ctx.admin ? ' Si algo no lo venden, tócale la ✕ y ya no sale en la lista.' : ''}</p>
       <label className="campo" htmlFor="lista-buscar"><span hidden>Buscar</span>
         <input id="lista-buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar, por ejemplo: cuaderno, aretes, labial" />
       </label>
@@ -75,7 +91,13 @@ export default function ListaEstandar({ ctx, onCerrar, onListo }: { ctx: Context
           {listas.map((l) => <button key={l.id} className={`btn btn-chico ${lista === l.id ? 'btn-principal' : 'btn-borde'}`} onClick={() => setLista(l.id)}>{l.nombre}</button>)}
         </div>
       )}
-      {filas.length === 0 && <p className="suave">No encontré "{buscar}" en la lista. Puedes agregarlo con "+ Nuevo".</p>}
+      {ctx.admin && (quitados.length > 0 || verQuitados) && (
+        <button className="btn btn-borde btn-chico" onClick={() => setVerQuitados(!verQuitados)}>
+          {verQuitados ? '← Volver a la lista' : `Ver los que quitaste (${quitados.length})`}
+        </button>
+      )}
+      {verQuitados && <p className="suave chico">Estos no salen en la lista. Toca "Devolver" si ahora sí los venden.</p>}
+      {filas.length === 0 && <p className="suave">{verQuitados ? 'No hay nada quitado.' : `No encontré "${buscar}" en la lista. Puedes agregarlo con "+ Nuevo".`}</p>}
       <div>
         {filas.map(({ nombre, lista: l }) => {
           const esta = yaHay.has(normal(nombre))
@@ -83,8 +105,11 @@ export default function ListaEstandar({ ctx, onCerrar, onListo }: { ctx: Context
           return (
             <div key={`${l.id}-${nombre}`} style={{ padding: '10px 0', borderBottom: '1px solid var(--linea)' }}>
               <label className="fila" style={{ flexWrap: 'nowrap', gap: 10, cursor: esta ? 'default' : 'pointer' }}>
-                <input type="checkbox" style={{ width: 22, height: 22, accentColor: 'var(--principal)' }} disabled={esta} checked={!!e} onChange={() => marcar(nombre, l.id)} />
-                <span>{nombre}{esta && <small className="suave"> · ya está</small>}{!lista && listas.length > 1 && <small className="suave"> · {l.nombre}</small>}</span>
+                {!verQuitados && <input type="checkbox" style={{ width: 22, height: 22, flexShrink: 0, accentColor: 'var(--principal)' }} disabled={esta} checked={!!e} onChange={() => marcar(nombre, l.id)} />}
+                <span style={{ flex: 1, minWidth: 0 }}>{nombre}{esta && <small className="suave"> · ya está</small>}{!lista && listas.length > 1 && <small className="suave"> · {l.nombre}</small>}</span>
+                {ctx.admin && !esta && (verQuitados
+                  ? <button className="btn btn-borde btn-chico" onClick={(x) => { x.preventDefault(); quitar(nombre, false) }}>Devolver</button>
+                  : <button className="btn btn-chico" aria-label={`Quitar ${nombre} de la lista`} title="No lo vendemos: quitar de la lista" style={{ background: 'transparent', border: 0, color: 'var(--suave, #888)', fontSize: '1.2rem', padding: '0 6px', flexShrink: 0 }} onClick={(x) => { x.preventDefault(); quitar(nombre, true) }}>✕</button>)}
               </label>
               {e && (
                 <div style={{ display: 'grid', gridTemplateColumns: existencias ? '1fr 1fr' : '1fr', gap: 8, paddingLeft: 32, marginTop: 8 }}>
