@@ -18,6 +18,12 @@ function preguntas(): Pregunta[] {
     { tema: T.Productos, pregunta: `¿Cómo agrego muchos ${T.productos} rápido?`, palabras: 'lista estándar varios muchos rápido librería cuadernos lápices',
       pasos: [`Toca ${T.Productos} y luego el botón "${T.lista}".`, 'Busca o baja por la lista y marca lo que vendes.', `Escribe el precio${ex ? ' y la cantidad' : ''} de cada uno.`, 'Toca "Agregar".'],
       ejemplo: 'Marca "Cuaderno 100 hojas rayado", precio 45, cantidad 30.', vista: 'inventario', boton: `Ir a ${T.Productos}` })
+  if (tiene('fotocopias')) lista.unshift(
+    { tema: 'Vender', pregunta: '¿Cómo cobro fotocopias?', palabras: 'fotocopia copias impresión imprimir escaneo enmicado engargolado color carta oficio doble cara',
+      pasos: ['Toca Caja y luego "Fotocopias".', 'Elige Fotocopia o Impresión, el tamaño, blanco y negro o color, y una o doble cara.', 'Escribe cuántas páginas trae el original y cuántas copias de cada una.', 'Revisa el total y toca "Agregar a la venta".', 'Si lleva algo más de la tienda, agrégalo también y toca "Cobrar".'],
+      ejemplo: 'Un documento de 10 páginas, 3 copias a doble cara en B/N carta: son 30 caras y 15 hojas.', vista: 'vender', boton: 'Ir a la Caja' },
+    { tema: 'Vender', pregunta: '¿Cómo cambio el precio de las copias?', palabras: 'precio fotocopia copia cambiar cobrar especial descuento', soloDueno: true,
+      pasos: ['Toca Más → Ajustes.', 'Baja a "Precios de fotocopias" y cambia los precios por cara.', 'Toca Guardar.', 'Para un solo cliente, escribe otro precio en la ventana de Fotocopias antes de agregar.'], vista: 'ajustes', boton: 'Ir a Ajustes' })
   if (ex) lista.push(
     { tema: 'Vender', pregunta: '¿Cómo hago una venta?', palabras: 'vender cobrar caja venta cliente',
       pasos: ['Toca Caja.', `Busca el ${T.producto} por nombre o escanea su código con la cámara.`, 'Tócalo para agregarlo. Con + y − cambias la cantidad.', 'Elige Efectivo, Transferencia o Tarjeta.', 'Toca "Cobrar".'],

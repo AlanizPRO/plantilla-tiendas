@@ -8,6 +8,9 @@ import { T } from '../textos'
 import { ICONOS } from '../iconos'
 import { TEMAS, fechasTema, temaActual } from '../temasCatalogo'
 import BotonRespaldo from './BotonRespaldo'
+import { tiene } from '../cliente'
+import { preciosDe } from '../fotocopias'
+import { PreciosFotocopias } from './Fotocopias'
 
 export default function Ajustes({ ajustes, productos, vitrinas }: { ajustes: TAjustes; productos: Producto[]; vitrinas: Vitrina[] }) {
   const [a, setA] = useState<TAjustes>(ajustes)
@@ -65,6 +68,7 @@ export default function Ajustes({ ajustes, productos, vitrinas }: { ajustes: TAj
         </div>
         <label className="campo" htmlFor="a-nota">Nota al pie<textarea id="a-nota" value={a.notaProforma} onChange={(e) => poner('notaProforma', e.target.value)} placeholder="Ej. Aceptamos tarjeta y transferencia." /></label>
       </div>
+      {tiene('fotocopias') && <PreciosFotocopias valor={preciosDe(a.copias)} poner={(v) => poner('copias', v)} />}
       <Catalogo a={a} poner={poner} />
       <div className="panel">
         <h3>Aviso de ventas</h3>
