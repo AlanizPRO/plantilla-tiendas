@@ -72,9 +72,10 @@ export default function Ajustes({ ajustes, productos, vitrinas }: { ajustes: TAj
       {tiene('puntos') && (
         <div className="panel">
           <h3>Tarjeta de estrellas</h3>
-          <p className="suave chico">Cada compra con cliente en la Caja le suma una estrella. Al llegar a la meta gana la regalía.</p>
+          <p className="suave chico">Cada compra con cliente en la Caja le suma una estrella. Al llegar a la meta gana la regalía. Si pones una compra mínima, solo suman estrella las compras de ese monto o más (0 = cualquier compra).</p>
           <div className="campos">
             <label className="campo" htmlFor="a-meta">Estrellas para la regalía<input id="a-meta" type="number" inputMode="numeric" min={2} max={30} value={puntosDe(a).meta} onChange={(e) => poner('puntos', { ...puntosDe(a), meta: Math.min(30, Math.max(2, Number(e.target.value) || 10)) })} /></label>
+            <label className="campo" htmlFor="a-minimo">Compra mínima para sumar ({a.moneda})<input id="a-minimo" type="number" inputMode="decimal" min={0} value={puntosDe(a).minimo || ''} onChange={(e) => poner('puntos', { ...puntosDe(a), minimo: Math.max(0, Number(e.target.value) || 0) })} placeholder="0 = cualquier compra" /></label>
             <label className="campo" htmlFor="a-premio">Regalía<input id="a-premio" value={a.puntos?.premio ?? ''} onChange={(e) => poner('puntos', { ...puntosDe(a), premio: e.target.value })} placeholder="Ej. Un par de aretes de regalo" /></label>
           </div>
         </div>

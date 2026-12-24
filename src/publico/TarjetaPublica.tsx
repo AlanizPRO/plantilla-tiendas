@@ -5,7 +5,7 @@ import { AJUSTES_INICIALES, enlaceWhatsApp, type Ajustes } from '../datos'
 import { Estrellas } from '../Estrellas'
 import { db } from '../firebase'
 import { ICONOS } from '../iconos'
-import { enlaceTarjeta, puntosDe, qrSvg } from '../puntos'
+import { enlaceTarjeta, puntosDe, qrSvg, textoCompra } from '../puntos'
 
 type Tarjeta = { nombre: string; estrellas: number; canjes?: number }
 
@@ -36,7 +36,7 @@ export default function TarjetaPublica({ codigo }: { codigo: string }) {
           ? <p className="premio-listo">¡Ganaste tu regalía! 🎁 {p.premio}. Pídela en tu próxima visita.</p>
           : <p>Te {faltan === 1 ? 'falta 1 estrella' : `faltan ${faltan} estrellas`} para: <b>{p.premio}</b></p>}
         <div className="tarjeta-qr" dangerouslySetInnerHTML={{ __html: qrSvg(enlaceTarjeta(codigo)) }} />
-        <p className="suave chico">Muestra este código al pagar y te sumamos una estrella por cada compra.</p>
+        <p className="suave chico">Muestra este código al pagar y te sumamos una estrella por cada {textoCompra(p, ajustes.moneda)}.</p>
         {(t.canjes ?? 0) > 0 && <p className="suave chico">Regalías recibidas: {t.canjes}</p>}
         {ajustes.telefono && <a className="btn btn-whatsapp" href={enlaceWhatsApp(ajustes.telefono, 'Hola, tengo una consulta sobre mi tarjeta de estrellas.')} target="_blank" rel="noreferrer">{ICONOS.whatsapp}Escribir a la tienda</a>}
       </div>

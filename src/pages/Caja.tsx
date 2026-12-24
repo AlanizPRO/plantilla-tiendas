@@ -138,7 +138,8 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
       for (const i of carrito.filter((x) => !esServicio(x.productoId))) lote.update(doc(db, 'productos', i.productoId), { cantidad: increment(-i.cantidad), actualizado: serverTimestamp() })
       await lote.commit()
       setEstrella(null)
-      if (clienteVenta) {
+      if (clienteVenta && total < puntos.minimo) setEstrella({ nombre: clienteVenta.nombre, n: -1 })
+      else if (clienteVenta) {
         const cl = clientes.find((x) => x.id === clienteVenta.id) ?? clienteVenta
         await sumarEstrellas(cl, 1).then(() => setEstrella({ nombre: cl.nombre, n: (cl.estrellas ?? 0) + 1 })).catch(() => setError(`La venta se guardó, pero no se pudo sumar la estrella a ${cl.nombre}. Súmala en Clientes.`))
       }
@@ -207,7 +208,7 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
         <div className="panel destacado">
           <h3>Venta guardada ✓</h3>
           <p>Total: <b>{dinero(listo.total, moneda)}</b> · {METODOS[listo.metodo]}{listo.recibido ? ` · Vuelto: ${dinero(listo.recibido - listo.total, moneda)}` : ''}</p>
-          {estrella && <p className={estrella.n >= puntos.meta ? 'premio-listo' : ''}>{estrella.n >= puntos.meta ? `🎁 ¡${estrella.nombre} ganó su regalía! (${puntos.premio}). Entrégala desde Clientes.` : `⭐ ${estrella.nombre} lleva ${estrella.n} de ${puntos.meta} estrellas.`}</p>}
+          {estrella && <p className={estrella.n >= puntos.meta ? 'premio-listo' : ''}>{estrella.n < 0 ? `Esta compra no suma estrella a ${estrella.nombre}: el mínimo es ${dinero(puntos.minimo, moneda)}.` : estrella.n >= puntos.meta ? `🎁 ¡${estrella.nombre} ganó su regalía! (${puntos.premio}). Entrégala desde Clientes.` : `⭐ ${estrella.nombre} lleva ${estrella.n} de ${puntos.meta} estrellas.`}</p>}
           <button className="btn btn-borde" onClick={() => window.open(enlaceWhatsApp(clientes.find((x) => x.id === listo.clienteId)?.telefono ?? '', recibo(listo, ctx)), '_blank')}>{ICONOS.whatsapp} Enviar recibo por WhatsApp</button>
         </div>
       )}
@@ -232,7 +233,7 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
               <label className="campo" htmlFor="caja-desc">Descuento ({moneda})<input id="caja-desc" type="number" inputMode="decimal" min={0} value={descuento} onChange={(e) => setDescuento(e.target.value)} placeholder="0" /></label>
             </div>
             {tiene('puntos') && (clienteVenta
-              ? <div className="fila" style={{ alignItems: 'center' }}><span style={{ flex: 1 }}>⭐ Cliente: <b>{clienteVenta.nombre}</b> (suma 1 estrella)</span><button className="btn btn-borde" aria-label="Quitar cliente" onClick={() => setClienteVenta(null)}>✕</button></div>
+              ? <div className="fila" style={{ alignItems: 'center' }}><span style={{ flex: 1 }}>⭐ Cliente: <b>{clienteVenta.nombre}</b> ({total >= puntos.minimo ? 'suma 1 estrella' : `suma estrella desde ${dinero(puntos.minimo, moneda)}`})</span><button className="btn btn-borde" aria-label="Quitar cliente" onClick={() => setClienteVenta(null)}>✕</button></div>
               : <button className="btn btn-borde" onClick={() => setEligiendo(true)}>⭐ Cliente con tarjeta (sumar estrella)</button>)}
             <p className="caja-total">Total: {dinero(total, moneda)}</p>
             <div className="chips" role="radiogroup" aria-label="Forma de pago">

@@ -152,7 +152,7 @@ function TarjetaCliente({ ctx, c }: { ctx: Contexto; c: Cliente }) {
   }
   const mandar = hacer(async () => {
     const codigo = await asegurarTarjeta(c)
-    window.open(enlaceWhatsApp(c.telefono, mensajeTarjeta(c.nombre, ctx.ajustes.nombreTienda, codigo, n, p)), '_blank')
+    window.open(enlaceWhatsApp(c.telefono, mensajeTarjeta(c.nombre, ctx.ajustes.nombreTienda, codigo, n, p, ctx.ajustes.moneda)), '_blank')
   })
   return (
     <div className="panel">
