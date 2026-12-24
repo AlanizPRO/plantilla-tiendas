@@ -310,3 +310,11 @@ html, body { overflow-x: hidden; }
 .estrellas.grande span { font-size: 2.6rem; }
 .tarjeta-qr svg { width: 200px; height: 200px; display: block; margin: 0 auto; background: #fff; border-radius: 12px; }
 .premio-listo { background: color-mix(in srgb, var(--acento, #e0a93b) 22%, transparent); border-radius: 12px; padding: 10px 12px; font-weight: 700; }
+
+/* Aviso "Guardado ✓" de Ajustes, siempre a la vista encima de la barra de abajo */
+.guardado-flotante:empty { display: none; }
+.guardado-flotante { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 30;
+  background: var(--principal); color: var(--sobre-principal); padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: .9rem; margin: 0; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
+.guardado-flotante.error { background: #c0392b; color: #fff; }
+/* Botón Guardar del producto: queda pegado abajo de la ventana aunque el formulario sea largo */
+.hoja .boton-fijo { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -6px 12px var(--fondo, #fff); }

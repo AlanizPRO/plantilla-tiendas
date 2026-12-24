@@ -1,5 +1,5 @@
 import { deleteDoc, deleteField, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cargarInventarioInicial, inventarioInicial, marcarCargado, piezasDelExcelSinTocar, quitarRepetidos, repetidosDelExcel } from '../cargaInicial'
 import { enlaceWhatsApp, mensajeError, type Ajustes as TAjustes, type Producto, type Vitrina } from '../datos'
 import { db } from '../firebase'
@@ -17,7 +17,11 @@ export default function Ajustes({ ajustes, productos, vitrinas }: { ajustes: TAj
   const [a, setA] = useState<TAjustes>(ajustes)
   const [nuevo, setNuevo] = useState('')
   const [estado, setEstado] = useState<'' | 'guardando' | 'ok' | string>('')
-  const poner = <K extends keyof TAjustes>(k: K, v: TAjustes[K]) => { setA((x) => ({ ...x, [k]: v })); setEstado('') }
+  // Se guarda solo: cada cambio se anota y, un momento después de dejar de escribir, se suben solo los campos cambiados.
+  const cambiados = useRef(new Set<keyof TAjustes>())
+  const poner = <K extends keyof TAjustes>(k: K, v: TAjustes[K]) => { setA((x) => ({ ...x, [k]: v })); cambiados.current.add(k); setEstado('pendiente') }
+  const ultimo = useRef(a)
+  ultimo.current = a
 
   function agregarEstilo() {
     const e = nuevo.trim()
@@ -25,16 +29,32 @@ export default function Ajustes({ ajustes, productos, vitrinas }: { ajustes: TAj
     setNuevo('')
   }
   async function guardar() {
+    const claves = [...cambiados.current]
+    if (!claves.length) return
+    cambiados.current = new Set()
+    const x = ultimo.current
+    const limpio: Partial<TAjustes> = { ...x, nombreTienda: x.nombreTienda.trim(), validezDias: Math.max(1, Number(x.validezDias) || 1) }
     setEstado('guardando')
     try {
-      await setDoc(doc(db, 'ajustes', 'general'), { ...a, nombreTienda: a.nombreTienda.trim(), validezDias: Math.max(1, Number(a.validezDias) || 1) })
-      setEstado('ok')
-    } catch (e) { setEstado(mensajeError(e)) }
+      await setDoc(doc(db, 'ajustes', 'general'), Object.fromEntries(claves.map((k) => [k, limpio[k] ?? deleteField()])), { merge: true })
+      setEstado(cambiados.current.size ? 'pendiente' : 'ok')
+    } catch (e) { claves.forEach((k) => cambiados.current.add(k)); setEstado(mensajeError(e)) }
   }
+  useEffect(() => {
+    if (estado !== 'pendiente') return
+    const t = setTimeout(guardar, 900)
+    return () => clearTimeout(t)
+  })
+  useEffect(() => { if (estado !== 'ok') return; const t = setTimeout(() => setEstado(''), 2500); return () => clearTimeout(t) }, [estado])
+  // Si sale de Ajustes antes de que pase el momento, se guarda igual.
+  useEffect(() => () => { if (cambiados.current.size) void guardar() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <section className="pantalla">
-      <div><h1>Ajustes</h1><p className="suave">Estos datos salen en los enlaces y proformas que ve el cliente.</p></div>
+      <div><h1>Ajustes</h1><p className="suave">Estos datos salen en los enlaces y proformas que ve el cliente. Los cambios se guardan solos.</p></div>
+      <p className={`guardado-flotante${estado && estado !== 'pendiente' && estado !== 'guardando' && estado !== 'ok' ? ' error' : ''}`} role="status" aria-live="polite">
+        {estado === 'pendiente' || estado === 'guardando' ? 'Guardando…' : estado === 'ok' ? 'Guardado ✓' : estado}
+      </p>
       <div className="panel">
         <h3>La tienda</h3>
         <div className="campos">
@@ -96,9 +116,6 @@ export default function Ajustes({ ajustes, productos, vitrinas }: { ajustes: TAj
           </select>
         </label>
       </div>
-      {estado === 'ok' && <p className="ok">Guardado.</p>}
-      {estado && estado !== 'ok' && estado !== 'guardando' && <p className="error">{estado}</p>}
-      <button className="btn btn-principal" disabled={estado === 'guardando'} onClick={guardar}>{estado === 'guardando' ? 'Guardando…' : 'Guardar'}</button>
       <Repetidos productos={productos} />
       <RecargarExcel ajustes={ajustes} productos={productos} vitrinas={vitrinas} />
       <BotonRespaldo hojas={[
@@ -190,7 +207,6 @@ function Catalogo({ a, poner }: { a: TAjustes; poner: <K extends keyof TAjustes>
         {a.catalogoComprar && !(a.formasPago ?? '').trim() && !a.imagenPago && !a.enlaceTarjeta && <p className="chico" style={{ color: 'var(--peligro, #c0392b)' }}>Falta poner tus cuentas o un enlace de tarjeta.</p>}
       </div>
       <FotosDeFondo fotos={a.catalogoFondos ?? {}} onCambio={(f) => poner('catalogoFondos', f)} />
-      <p className="suave chico">Después de cambiar algo, toca <b>Guardar</b> abajo.</p>
       <div className="fila">
         <a className="btn btn-borde" href={verTema} target="_blank" rel="noreferrer">{ICONOS.enlace}Ver catálogo</a>
         <a className="btn btn-whatsapp" href={enlaceWhatsApp('', `Mira nuestro catálogo de ${a.nombreTienda}: ${url}`)} target="_blank" rel="noreferrer">{ICONOS.whatsapp}Compartir</a>
