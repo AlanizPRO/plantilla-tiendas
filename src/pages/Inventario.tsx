@@ -67,11 +67,11 @@ export function useFiltro(productos: Producto[], inicial: FiltroEstado = 'dispon
 export function Filtros({ f, estilos, conEstados = true }: { f: ReturnType<typeof useFiltro>; estilos: string[]; conEstados?: boolean }) {
   return (
     <>
-      <div className="fila" style={{ flexWrap: 'nowrap' }}>
-        <label className="campo" style={{ flex: 1 }} htmlFor="buscar"><span hidden>Buscar</span>
+      <div className="fila">
+        <label className="campo" style={{ flex: '2 1 180px', minWidth: 0 }} htmlFor="buscar"><span hidden>Buscar</span>
           <input id="buscar" value={f.buscar} onChange={(e) => f.setBuscar(e.target.value)} placeholder={`Buscar ${T.marca}, ${T.modelo} o código`} />
         </label>
-        <label className="campo" htmlFor="estilo"><span hidden>{T.Estilo}</span>
+        <label className="campo" style={{ flex: '1 1 140px', minWidth: 0 }} htmlFor="estilo"><span hidden>{T.Estilo}</span>
           <select id="estilo" value={f.estilo} onChange={(e) => f.setEstilo(e.target.value)}>
             <option value="">{T.Estilos}: todos</option>
             {estilos.map((e) => <option key={e} value={e}>{e}</option>)}
