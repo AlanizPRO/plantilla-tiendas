@@ -66,7 +66,8 @@ export type Ajustes = {
 
 export const AJUSTES_INICIALES: Ajustes = {
   nombreTienda: cliente.nombreApp,
-  telefono: '',
+  // Teléfono o WhatsApp de la tienda que trae cliente.json (el dueño lo puede cambiar en Ajustes).
+  telefono: (cliente as { telefono?: string }).telefono ?? '',
   direccion: cliente.ciudad ?? '',
   moneda: cliente.venta.moneda,
   validezDias: cliente.venta.validezDias,

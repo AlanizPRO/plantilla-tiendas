@@ -28,7 +28,7 @@ export default function ProformaPublica({ codigo }: { codigo: string }) {
     <div className="app publico">
       <div className="proforma panel">
         <div className="top">
-          <div className="marca"><Logo /><div><h2>{ajustes.nombreTienda}</h2>
+          <div className="marca"><Logo ancho /><div><h2>{ajustes.nombreTienda}</h2>
             <small className="suave">{[ajustes.direccion, telefono].filter(Boolean).join(' · ')}</small></div></div>
           <div style={{ textAlign: 'right' }}><span className="etiqueta">Proforma</span><p><b>{p.numero}</b></p></div>
         </div>
