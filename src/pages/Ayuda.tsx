@@ -18,6 +18,10 @@ function preguntas(): Pregunta[] {
     { tema: T.Productos, pregunta: `¿Cómo agrego muchos ${T.productos} rápido?`, palabras: 'lista estándar varios muchos rápido librería cuadernos lápices',
       pasos: [`Toca ${T.Productos} y luego el botón "${T.lista}".`, 'Busca o baja por la lista y marca lo que vendes.', `Escribe el precio${ex ? ' y la cantidad' : ''} de cada uno.`, 'Toca "Agregar".'],
       ejemplo: 'Marca "Cuaderno 100 hojas rayado", precio 45, cantidad 30.', vista: 'inventario', boton: `Ir a ${T.Productos}` })
+  if (tiene('proformas') || tiene('selecciones')) lista.push(
+    { tema: 'Vender', pregunta: '¿Cómo guardo a mis clientes?', palabras: 'clientes guardar registrar contactos whatsapp agenda teléfono importar',
+      pasos: ['Toca Más → Clientes.', 'Toca "+ Nuevo" y escribe nombre y WhatsApp, o toca "Traer de mis contactos" y marca varios (en Android).', 'Al hacer una proforma, escribe el nombre y elige al cliente: su WhatsApp se llena solo.', 'Desde un cliente también puedes tocar "Hacer proforma".'],
+      ejemplo: 'Traes a 20 clientas de tus contactos de una vez y luego solo escribes "Mar" para elegir a María.', vista: 'clientes', boton: 'Ir a Clientes' })
   if (tiene('selecciones')) lista.push(
     { tema: 'Vender', pregunta: '¿Cómo le mando al cliente un enlace para que elija?', palabras: 'enlace link cliente elegir selección mostrar opciones fotos whatsapp',
       pasos: ['En Inicio toca "Nueva selección".', `Marca los ${T.productos} que le quieres mostrar y toca "Seguir".`, 'Escribe su nombre y WhatsApp y toca "Crear enlace".', 'Toca "Enviar por WhatsApp".', 'Cuando el cliente elija, en Ventas sale "Ya eligió".'],

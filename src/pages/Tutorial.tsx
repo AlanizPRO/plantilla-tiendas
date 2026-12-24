@@ -44,6 +44,11 @@ function lecciones(admin: boolean): Leccion[] {
     'Toca "Enviar por WhatsApp". El cliente abre el enlace sin crear cuenta, ve fotos y precios y toca "Me gusta" en lo que prefiere.',
     'Cuando responde, en Ventas sale "Ya eligió". De ahí tocas "Hacer proforma" o lo cobras en la Caja.',
   ] })
+  if (tiene('proformas') || tiene('selecciones')) l.push({ titulo: 'Clientes', vista: 'clientes', boton: 'Ir a Clientes', pasos: [
+    'En Más → Clientes guardas a tus clientes con su WhatsApp.',
+    'Toca "+ Nuevo" o, en Android, "Traer de mis contactos" para traer varios de una vez (son los mismos contactos de WhatsApp).',
+    'Al hacer una proforma, empieza a escribir el nombre y elige al cliente. Su WhatsApp se llena solo.',
+  ] })
   if (tiene('proformas')) l.push({ titulo: 'Proformas', vista: 'ventas', boton: 'Ir a Ventas', pasos: [
     'Una proforma es una cotización con el logo de la tienda que se manda por WhatsApp.',
     'Toca "+ Nueva", agrega lo que pidió el cliente y envíale el enlace.',
