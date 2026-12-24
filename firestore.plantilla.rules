@@ -120,6 +120,14 @@ service cloud.firestore {
       allow delete: if esAdmin();
     }
 
+    // Tarjeta de estrellas: el cliente la abre con su código largo (no se puede listar); el equipo suma estrellas.
+    match /tarjetas/{id} {
+      allow get: if true;
+      allow list: if esEquipo();
+      allow create, update: if esEquipo() && request.resource.data.estrellas is number;
+      allow delete: if esAdmin();
+    }
+
     // Enlace para el cliente: el código largo es el id. El cliente solo puede marcar lo que le gustó.
     match /selecciones/{id} {
       allow get: if esEquipo() || resource.data.vence > request.time;

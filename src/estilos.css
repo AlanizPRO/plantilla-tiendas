@@ -301,3 +301,12 @@ html, body { overflow-x: hidden; }
 .hoja .cabeza { position: sticky; top: -18px; z-index: 2; background: var(--fondo); margin: -18px 0 0; padding: 18px 0 8px; }
 .hoja .cabeza h2 { min-width: 0; overflow-wrap: anywhere; }
 .hoja .cabeza .btn { flex-shrink: 0; }
+
+/* Tarjeta de estrellas */
+.estrellas { display: flex; flex-wrap: wrap; gap: 4px; }
+.estrellas span { color: color-mix(in srgb, var(--texto, #1b2526) 18%, transparent); font-size: 1.15rem; line-height: 1; }
+.estrellas span.llena { color: var(--acento, #e0a93b); }
+.estrellas.grande { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; justify-items: center; }
+.estrellas.grande span { font-size: 2.6rem; }
+.tarjeta-qr svg { width: 200px; height: 200px; display: block; margin: 0 auto; background: #fff; border-radius: 12px; }
+.premio-listo { background: color-mix(in srgb, var(--acento, #e0a93b) 22%, transparent); border-radius: 12px; padding: 10px 12px; font-weight: 700; }

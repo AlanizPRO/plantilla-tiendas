@@ -24,6 +24,7 @@ export type MetodoPago = 'efectivo' | 'transferencia' | 'tarjeta'
 export type VentaCaja = {
   id: string; items: ItemVenta[]; total: number; descuento: number; metodo: MetodoPago; recibido?: number
   por: string; porNombre: string; dia: string; fecha?: Timestamp; anulada?: boolean; anuladaPor?: string
+  clienteId?: string; clienteNombre?: string
 }
 export type Foto = { id: string; datos: string; productoId: string }
 export type ItemSeleccion = { id: string; marca: string; modelo: string; estilo?: string; precio: number; miniatura?: string; fotos?: string[]; descripcion?: string }
@@ -64,6 +65,7 @@ export type Ajustes = {
   catalogoMensaje?: string                    // mensaje propio de la portada (si está vacío, el del tema)
   catalogoFondos?: Record<string, string>     // temas con foto propia: id del tema → miniatura (la foto grande va en fondos/{id})
   listaQuitados?: string[]                    // productos de la lista estándar que la tienda no vende (no se muestran)
+  puntos?: { meta: number; premio: string }    // tarjeta de estrellas: cuántas para la regalía y cuál es
   copias?: { precios: Record<string, number>; extras: { nombre: string; precio: number; unidad: string }[] } // precios de fotocopias
 }
 
