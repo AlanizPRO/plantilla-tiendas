@@ -1,4 +1,4 @@
-import { doc, increment, query, serverTimestamp, where, writeBatch } from 'firebase/firestore'
+import { doc, increment, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { Fragment, useMemo, useRef, useState } from 'react'
 import { Vacio } from '../componentes'
 import {
@@ -28,6 +28,9 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
   const [listo, setListo] = useState<VentaCaja | null>(null)
   const [cobrando, setCobrando] = useState(false)
   const [copias, setCopias] = useState(false)
+  // Código escaneado que ninguna pieza tiene: se pregunta de qué producto es y se guarda.
+  const [codigoNuevo, setCodigoNuevo] = useState('')
+  const [buscarDueno, setBuscarDueno] = useState('')
   const campo = useRef<HTMLInputElement>(null)
   const moneda = ctx.ajustes.moneda
   const hoy = diaDe(new Date())
@@ -78,9 +81,25 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
     if (!c) return false
     const p = vendibles.find((x) => (x.codigo ?? '').trim() === c)
     if (p) { agregar(p); return true }
-    setBuscar(c)
-    setError(`No hay ningún ${T.producto} con el código ${c}. Agrégalo en ${T.Productos} con ese código.`)
+    setBuscar(''); setError(''); setBuscarDueno(''); setCodigoNuevo(c)
     return false
+  }
+
+  // Productos sin código para elegir a cuál pertenece el código nuevo (primero los que coinciden con lo que escribe).
+  const sinCodigo = useMemo(() => {
+    const b = normal(buscarDueno)
+    return vendibles.filter((p) => !(p.codigo ?? '').trim())
+      .filter((p) => !b || normal(`${p.marca} ${p.modelo} ${p.estilo ?? ''} ${p.color ?? ''}`).includes(b))
+      .sort((a, c) => nombreProducto(a).localeCompare(nombreProducto(c)))
+      .slice(0, 8)
+  }, [buscarDueno, vendibles])
+  async function guardarCodigo(p: Producto) {
+    const c = codigoNuevo
+    try {
+      await updateDoc(doc(db, 'productos', p.id), { codigo: c, actualizado: serverTimestamp() })
+      setCodigoNuevo('')
+      agregar({ ...p, codigo: c })
+    } catch (e) { setError(mensajeError(e)) }
   }
 
   const subtotal = totalItems(carrito)
@@ -138,6 +157,27 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
         {buscar && resultados.length === 0 && !error && <p className="suave chico">No encontré nada con "{buscar}".</p>}
         {error && <p className="error">{error}</p>}
       </div>
+
+      {codigoNuevo && (
+        <div className="panel destacado">
+          <h3>¿De qué {T.producto} es este código?</h3>
+          <p className="chico">Código <b>{codigoNuevo}</b>. Todavía no está guardado en ningún {T.producto}. Elige cuál es y queda guardado: la próxima vez se agrega solo.</p>
+          <label className="campo" htmlFor="caja-dueno"><span hidden>Buscar</span>
+            <input id="caja-dueno" value={buscarDueno} autoComplete="off" autoFocus onChange={(e) => setBuscarDueno(e.target.value)} placeholder={`Escribe el nombre del ${T.producto}`} />
+          </label>
+          <div className="lista">
+            {sinCodigo.map((p) => (
+              <button key={p.id} className="fila-item" onClick={() => guardarCodigo(p)}>
+                {p.miniatura ? <img className="mini" src={p.miniatura} alt="" /> : <span className="ini">{ICONOS.paquete}</span>}
+                <div><b>{nombreProducto(p)}</b><small>{agotado(p) ? 'Agotado' : `Quedan ${quedan(p)}`}</small></div>
+                <b>{dinero(p.precio, moneda)}</b>
+              </button>
+            ))}
+          </div>
+          {sinCodigo.length === 0 && <p className="suave chico">{buscarDueno ? `No encontré "${buscarDueno}" entre los ${T.productos} sin código.` : `Todos los ${T.productos} ya tienen código.`} Si es nuevo, agrégalo en {T.Productos} con este código.</p>}
+          <button className="btn btn-borde" onClick={() => setCodigoNuevo('')}>Cancelar</button>
+        </div>
+      )}
 
       {copias && <Fotocopias ctx={ctx} onAgregar={agregarServicio} onCerrar={() => setCopias(false)} />}
 

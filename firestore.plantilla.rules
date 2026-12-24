@@ -51,10 +51,11 @@ service cloud.firestore {
         && request.resource.data.precio is number && request.resource.data.precio > 0
         && request.resource.data.estado in ['exhibicion', 'bodega', 'apartado']);
       // Los vendedores pueden mover, apartar, vender, cambiar fotos y cambiar las unidades (venta en caja o mercadería que llegó);
-      // el dueño cambia todo.
+      // También guardan el código de barras de un producto que todavía no tiene (desde la Caja); el dueño cambia todo.
       allow update: if esAdmin() || (esVendedor()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'vitrinaId', 'segmento', 'actualizado', 'vendidoEn', 'fotos', 'miniatura', 'estadoAntes', 'cantidad'])
-        && request.resource.data.get('cantidad', 0) is number);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'vitrinaId', 'segmento', 'actualizado', 'vendidoEn', 'fotos', 'miniatura', 'estadoAntes', 'cantidad', 'codigo'])
+        && request.resource.data.get('cantidad', 0) is number
+        && (!('codigo' in request.resource.data.diff(resource.data).affectedKeys()) || resource.data.get('codigo', '') == ''));
     }
 
     // Ventas de la Caja (módulo existencias): el equipo cobra; solo el dueño anula o borra.

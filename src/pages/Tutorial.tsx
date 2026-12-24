@@ -30,6 +30,7 @@ function lecciones(admin: boolean): Leccion[] {
   ] })
   if (existencias) l.push({ titulo: 'Caja', vista: 'vender', boton: 'Ir a la Caja', pasos: [
     `Escribe el nombre del ${T.producto} o toca la cámara para escanear su código. Tócalo para agregarlo a la venta.`,
+    `Si escaneas un código que la app no conoce, te pregunta de qué ${T.producto} es. Lo eliges y queda guardado para la próxima.`,
     'Con + y − cambias la cantidad. Si el cliente pide descuento, escríbelo.',
     'Elige cómo pagó: Efectivo, Transferencia o Tarjeta. En efectivo, escribe con cuánto pagó y la app te dice el vuelto.',
     ...(tiene('fotocopias') ? ['Para fotocopias toca "Fotocopias": elige copia o impresión, tamaño, blanco y negro o color, una o doble cara, y cuántas páginas y copias. La app saca el precio. Toca "Agregar a la venta".'] : []),
