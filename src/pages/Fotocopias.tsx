@@ -105,7 +105,7 @@ export function PreciosFotocopias({ valor, poner }: { valor: ReturnType<typeof p
           <div className="campos">
             {(Object.keys(TAMANOS) as Tamano[]).flatMap((tm) => (Object.keys(TINTAS) as Tinta[]).map((ti) => {
               const k = clave(t, tm, ti)
-              return <label key={k} className="campo" htmlFor={`pc-${k}`}>{TAMANOS[tm]}, {ti === 'bn' ? 'B/N' : 'color'}<input id={`pc-${k}`} type="number" inputMode="decimal" min={0} value={valor.precios[k] ?? ''} onChange={(e) => precio(k, e.target.value)} /></label>
+              return <label key={k} className="campo" htmlFor={`pc-${k}`}>{TAMANOS[tm]}, {ti === 'bn' ? 'B/N' : 'color'}<input id={`pc-${k}`} type="number" inputMode="decimal" min={0} value={valor.precios[k] || ''} placeholder="0" onChange={(e) => precio(k, e.target.value)} /></label>
             }))}
           </div>
         </div>
@@ -114,7 +114,7 @@ export function PreciosFotocopias({ valor, poner }: { valor: ReturnType<typeof p
       {valor.extras.map((e, i) => (
         <div key={i} className="campos">
           <label className="campo" htmlFor={`px-n-${i}`}>Servicio<input id={`px-n-${i}`} value={e.nombre} onChange={(x) => extra(i, { nombre: x.target.value })} /></label>
-          <label className="campo" htmlFor={`px-p-${i}`}>Precio por {e.unidad}<input id={`px-p-${i}`} type="number" inputMode="decimal" min={0} value={e.precio} onChange={(x) => extra(i, { precio: Math.max(0, Number(x.target.value) || 0) })} /></label>
+          <label className="campo" htmlFor={`px-p-${i}`}>Precio por {e.unidad}<input id={`px-p-${i}`} type="number" inputMode="decimal" min={0} value={e.precio || ''} placeholder="0" onChange={(x) => extra(i, { precio: Math.max(0, Number(x.target.value) || 0) })} /></label>
           <button type="button" className="btn btn-borde btn-chico" style={{ alignSelf: 'end' }} onClick={() => poner({ ...valor, extras: valor.extras.filter((_, j) => j !== i) })}>Quitar</button>
         </div>
       ))}
