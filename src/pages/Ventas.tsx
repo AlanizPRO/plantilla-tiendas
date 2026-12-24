@@ -390,9 +390,9 @@ function EditorProforma({ ctx, conocidos, clientes, inicial, p, desde, onCerrar,
             <label className="campo" htmlFor={`pf-d${n}`}><span hidden>Descripción</span>
               <input id={`pf-d${n}`} value={i.descripcion} onChange={(e) => ponerItem(n, { descripcion: e.target.value })} placeholder="Descripción" /></label>
             <label className="campo" htmlFor={`pf-c${n}`}><span hidden>Cantidad</span>
-              <input id={`pf-c${n}`} type="number" inputMode="numeric" min={1} value={i.cantidad} onChange={(e) => ponerItem(n, { cantidad: Number(e.target.value) })} /></label>
+              <input id={`pf-c${n}`} type="number" inputMode="numeric" min={1} value={i.cantidad || ''} onChange={(e) => ponerItem(n, { cantidad: Number(e.target.value) })} /></label>
             <label className="campo" htmlFor={`pf-p${n}`}><span hidden>Precio</span>
-              <input id={`pf-p${n}`} type="number" inputMode="decimal" min={0} value={i.precio} onChange={(e) => ponerItem(n, { precio: Number(e.target.value) })} /></label>
+              <input id={`pf-p${n}`} type="number" inputMode="decimal" min={0} value={i.precio || ''} placeholder="0" onChange={(e) => ponerItem(n, { precio: Number(e.target.value) })} /></label>
             <button className="btn btn-rosa btn-chico" aria-label="Quitar línea" onClick={() => setItems(items.filter((_, j) => j !== n))}>×</button>
           </div>
         ))}

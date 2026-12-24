@@ -35,6 +35,13 @@ const pagina = tipo === 's' && codigo ? <SeleccionPublica codigo={codigo} />
   : <App />
 if (pagina.type === App) guardarInvitacionDeLaUrl()
 
+// Al tocar un campo de número se marca lo que tiene, para que lo que escriban lo reemplace
+// (así no queda "03" cuando el campo tenía 0).
+addEventListener('focusin', (e) => {
+  const c = e.target
+  if (c instanceof HTMLInputElement && c.type === 'number' && c.value !== '') setTimeout(() => { try { c.select() } catch { /* algunos navegadores no dejan */ } }, 0)
+})
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {pagina}
