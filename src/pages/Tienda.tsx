@@ -21,9 +21,11 @@ import Caja from './Caja'
 import Inicio from './Inicio'
 import Inventario from './Inventario'
 import Ventas from './Ventas'
+import Tutorial from './Tutorial'
+import Ayuda from './Ayuda'
 import Vitrinas from './Vitrinas'
 
-type Vista = 'vender' | 'inicio' | 'vitrinas' | 'inventario' | 'ventas' | 'mas' | 'equipo' | 'ajustes' | 'gastos' | 'tablero' | 'caja' | 'resumen' | 'servicios'
+type Vista = 'vender' | 'inicio' | 'vitrinas' | 'inventario' | 'ventas' | 'mas' | 'equipo' | 'ajustes' | 'gastos' | 'tablero' | 'caja' | 'resumen' | 'servicios' | 'guia' | 'ayuda'
 
 // Lo que comparten todas las pantallas de la tienda.
 export type Contexto = {
@@ -60,12 +62,12 @@ export default function Tienda({ usuario, admin, nombre, telefono, botonTema }: 
   const pestanas: Pestana[] = [
     { id: 'inicio', nombre: 'Inicio', icono: 'inicio' },
     ...(tiene('ubicaciones') ? [{ id: 'vitrinas', nombre: T.Ubicaciones, icono: 'vitrinas' }] : []),
-    ...(tiene('existencias') ? [{ id: 'vender', nombre: 'Caja', icono: 'ventas' }] : []),
+    ...(tiene('existencias') ? [{ id: 'vender', nombre: 'Caja', icono: 'caja' }] : []),
     { id: 'inventario', nombre: T.Productos, icono: T.producto === 'reloj' ? 'inventario' : 'paquete' },
     ...(tiene('selecciones') || tiene('proformas') ? [{ id: 'ventas', nombre: 'Ventas', icono: 'ventas', punto: respondidas.length > 0 }] : []),
     { id: 'mas', nombre: 'Más', icono: 'mas' },
   ]
-  const actual = ['equipo', 'ajustes', 'gastos', 'tablero', 'caja', 'resumen', 'servicios'].includes(vista) ? 'mas' : vista
+  const actual = ['equipo', 'ajustes', 'gastos', 'tablero', 'caja', 'resumen', 'servicios', 'guia', 'ayuda'].includes(vista) ? 'mas' : vista
   const miPerfil = useDoc<{ foto?: string }>(admin ? null : `usuarios/${ctx.uid}`)
 
   return (
@@ -85,6 +87,8 @@ export default function Tienda({ usuario, admin, nombre, telefono, botonTema }: 
           {vista === 'servicios' && <Servicios ctx={ctx} />}
           {vista === 'resumen' && <ResumenMes ctx={ctx} />}
           {vista === 'tablero' && <Tablero ctx={ctx} />}
+          {vista === 'guia' && <Tutorial admin={admin} onIr={(v) => ir(v)} />}
+          {vista === 'ayuda' && <Ayuda admin={admin} onIr={(v) => ir(v)} />}
           {vista === 'ajustes' && admin && <Ajustes key={ajustesCargados ? 'cargado' : 'inicial'} ajustes={ajustes} productos={productos} vitrinas={vitrinas} />}
           {vista === 'mas' && (
             <section className="pantalla">
@@ -92,6 +96,8 @@ export default function Tienda({ usuario, admin, nombre, telefono, botonTema }: 
               <p className="suave chico">Versión de la app: <b>{versionBonita((cliente as { version?: number }).version ?? 1)}</b></p>
               {!admin && <CambiarFoto uid={ctx.uid} foto={miPerfil?.foto} />}
               <div className="lista">
+                <Opcion icono="guia" titulo="Cómo usar la app" texto="Tutorial paso a paso con botones para ir a cada parte" onClick={() => ir('guia')} />
+                <Opcion icono="ayuda" titulo="Preguntas y ayuda" texto="Busca cómo hacer algo, con pasos y botones para ir" onClick={() => ir('ayuda')} />
                 {admin && <Opcion icono="equipo" titulo="Colaboradores" texto="Invitar y quitar colaboradores" onClick={() => ir('equipo')} />}
                 <Opcion icono="ventas" titulo="Resumen del mes" texto={tiene('existencias') ? 'Ventas, lo más vendido y, para el dueño, la ganancia' : 'Ventas del mes y, para el dueño, caja y efectivo'} onClick={() => ir('resumen')} />
                 {ajustes.catalogo && <Opcion icono="enlace" titulo="Catálogo en línea" texto="Verlo como lo ve el cliente" onClick={() => window.open('/catalogo', '_blank')} />}

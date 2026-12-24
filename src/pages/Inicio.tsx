@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { tiene } from '../cliente'
 import { agotado, fechaCorta, nombreProducto, porAgotarse, quedan, type Seleccion } from '../datos'
 import { T } from '../textos'
@@ -12,6 +13,7 @@ export default function Inicio({ ctx, selecciones, onIr }: { ctx: Contexto; sele
   const mias = selecciones.filter((s) => admin || s.vendedorUid === uid)
   const respondidas = mias.filter((s) => s.estado === 'respondida')
   const existencias = tiene('existencias')
+  const [guiaVista, setGuiaVista] = useState(() => localStorage.getItem('guia-vista') === '1')
   const conCantidad = productos.filter((p) => p.estado !== 'vendido')
   const acabandose = existencias ? conCantidad.filter((p) => porAgotarse(p) || agotado(p)).sort((a, b) => quedan(a) - quedan(b)) : []
   const unidades = conCantidad.reduce((s, p) => s + quedan(p), 0)
@@ -19,6 +21,16 @@ export default function Inicio({ ctx, selecciones, onIr }: { ctx: Contexto; sele
   return (
     <section className="pantalla">
       <div><h1>Hola{ctx.nombre ? `, ${ctx.nombre.split(' ')[0]}` : ''}</h1><p className="suave">{ctx.ajustes.nombreTienda}</p></div>
+      {!guiaVista && (
+        <div className="panel destacado">
+          <h3>¿Primera vez en la app?</h3>
+          <p>Mira el tutorial: son unos pasos cortos con botones para ir a cada parte.</p>
+          <div className="fila">
+            <button className="btn btn-acento" onClick={() => onIr('guia')}>Ver cómo usar la app</button>
+            <button className="btn" style={{ color: 'inherit', background: 'transparent', border: '2px solid currentColor' }} onClick={() => { localStorage.setItem('guia-vista', '1'); setGuiaVista(true) }}>Ya la conozco</button>
+          </div>
+        </div>
+      )}
       {existencias && (
         <div className="stats">
           <button className="stat" onClick={() => onIr('inventario')} style={{ textAlign: 'left' }}><b>{conCantidad.length}</b><span>{T.Productos}</span></button>
