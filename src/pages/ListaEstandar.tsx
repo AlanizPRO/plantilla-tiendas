@@ -16,7 +16,7 @@ export const listasDeTienda = () => {
   return LISTAS.filter((l) => ids.includes(l.id))
 }
 
-type Elegido = { lista: string; precio: string; cantidad: string }
+type Elegido = { lista: string; precio: string; cantidad: string; nombre: string; descripcion: string }
 
 // Lista estándar: marca los productos que vende la tienda, pon precio y cantidad, y se agregan todos de una vez.
 export default function ListaEstandar({ ctx, onCerrar, onListo }: { ctx: Contexto; onCerrar: () => void; onListo: (n: number) => void }) {
@@ -34,10 +34,10 @@ export default function ListaEstandar({ ctx, onCerrar, onListo }: { ctx: Context
     .flatMap((l) => l.productos.map((nombre) => ({ nombre, lista: l })))
     .filter((f) => !b || normal(f.nombre).includes(b))
   const marcados = Object.entries(elegidos)
-  const poner = (nombre: string, k: 'precio' | 'cantidad', v: string) => setElegidos((e) => ({ ...e, [nombre]: { ...e[nombre], [k]: v } }))
+  const poner = (nombre: string, k: 'precio' | 'cantidad' | 'nombre' | 'descripcion', v: string) => setElegidos((e) => ({ ...e, [nombre]: { ...e[nombre], [k]: v } }))
   const marcar = (nombre: string, listaId: string) => setElegidos((e) => {
     if (e[nombre]) { const resto = { ...e }; delete resto[nombre]; return resto }
-    return { ...e, [nombre]: { lista: listaId, precio: '', cantidad: '' } }
+    return { ...e, [nombre]: { lista: listaId, precio: '', cantidad: '', nombre, descripcion: '' } }
   })
 
   async function agregar() {
@@ -51,7 +51,7 @@ export default function ListaEstandar({ ctx, onCerrar, onListo }: { ctx: Context
         for (const [nombre, e] of marcados.slice(i, i + 400)) {
           const l = LISTAS.find((x) => x.id === e.lista)
           lote.set(doc(col('productos')), {
-            marca: '', modelo: nombre, codigo: '', estilo: estilos.get(normal(l?.categoria ?? '')) ?? '', material: '', color: '', descripcion: '',
+            marca: '', modelo: e.nombre.trim() || nombre, codigo: '', estilo: estilos.get(normal(l?.categoria ?? '')) ?? '', material: '', color: '', descripcion: e.descripcion.trim(),
             precio: Number(e.precio), fotos: [], miniatura: '', estado: 'exhibicion', vitrinaId: '', segmento: '',
             ...(existencias ? { cantidad: Math.max(0, Math.floor(Number(e.cantidad) || 0)), minimo: MINIMO_INICIAL } : {}),
             origen: 'lista', creado: serverTimestamp(), actualizado: serverTimestamp(), creadoPor: ctx.uid, creadoPorNombre: ctx.nombre,
@@ -65,7 +65,7 @@ export default function ListaEstandar({ ctx, onCerrar, onListo }: { ctx: Context
 
   return (
     <Hoja titulo={T.lista} onCerrar={onCerrar}>
-      <p className="suave chico">Marca los {T.productos} que vendes y escribe su precio{existencias ? ' y cuántos hay' : ''}. Después puedes agregarles foto y código de barras.</p>
+      <p className="suave chico">Marca los {T.productos} que vendes. Puedes cambiar el nombre, agregar una descripción y escribir su precio{existencias ? ' y cuántos hay' : ''}. Después puedes agregarles foto y código de barras.</p>
       <label className="campo" htmlFor="lista-buscar"><span hidden>Buscar</span>
         <input id="lista-buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar, por ejemplo: cuaderno, aretes, labial" />
       </label>
@@ -88,6 +88,12 @@ export default function ListaEstandar({ ctx, onCerrar, onListo }: { ctx: Context
               </label>
               {e && (
                 <div style={{ display: 'grid', gridTemplateColumns: existencias ? '1fr 1fr' : '1fr', gap: 8, paddingLeft: 32, marginTop: 8 }}>
+                  <label className="campo" style={{ minWidth: 0, gridColumn: '1 / -1' }}>Nombre (puedes cambiarlo o agregar la marca)
+                    <input value={e.nombre} onChange={(x) => poner(nombre, 'nombre', x.target.value)} placeholder={nombre} />
+                  </label>
+                  <label className="campo" style={{ minWidth: 0, gridColumn: '1 / -1' }}>Descripción (opcional)
+                    <input value={e.descripcion} onChange={(x) => poner(nombre, 'descripcion', x.target.value)} placeholder="Ej. color, tamaño o material" />
+                  </label>
                   <label className="campo" style={{ minWidth: 0 }}>Precio ({ctx.ajustes.moneda})
                     <input type="number" inputMode="decimal" min={0} value={e.precio} onChange={(x) => poner(nombre, 'precio', x.target.value)} />
                   </label>
