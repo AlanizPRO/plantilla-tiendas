@@ -32,6 +32,7 @@ function lecciones(admin: boolean): Leccion[] {
     `Escribe el nombre del ${T.producto} o toca la cámara para escanear su código. Tócalo para agregarlo a la venta.`,
     'Con + y − cambias la cantidad. Si el cliente pide descuento, escríbelo.',
     'Elige cómo pagó: Efectivo, Transferencia o Tarjeta. En efectivo, escribe con cuánto pagó y la app te dice el vuelto.',
+    ...(tiene('fotocopias') ? ['Para fotocopias toca "Fotocopias": elige copia o impresión, tamaño, blanco y negro o color, una o doble cara, y cuántas páginas y copias. La app saca el precio. Toca "Agregar a la venta".'] : []),
     'Toca "Cobrar". La app guarda la venta y resta las unidades sola.',
     'Si el cliente quiere su recibo, toca "Enviar recibo por WhatsApp".',
     ...(admin ? ['Abajo están las ventas de hoy. Si una venta se hizo mal, toca "Anular" y las unidades vuelven.'] : []),
@@ -47,6 +48,7 @@ function lecciones(admin: boolean): Leccion[] {
   ] })
   l.push({ titulo: 'Más', vista: 'mas', boton: 'Ir a Más', pasos: [
     'En Más están Colaboradores, Caja chica, Gastos y Ajustes.',
+    ...(admin && tiene('fotocopias') ? ['En Ajustes → Precios de fotocopias pones cuánto cobras por cara y por escaneo, enmicado o engargolado.'] : []),
     `En Ajustes cambias el teléfono de la tienda, las ${T.estilos} y los datos que salen en la proforma.`,
     'Si tienes dudas, abre "Preguntas y ayuda" y busca lo que quieres hacer.',
   ] })

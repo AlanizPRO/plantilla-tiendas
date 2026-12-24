@@ -5,7 +5,10 @@ import {
   agotado, col, diaDe, dinero, enlaceWhatsApp, mensajeError, METODOS, nombreProducto, quedan, totalItems, useLista,
   type ItemVenta, type MetodoPago, type Producto, type VentaCaja,
 } from '../datos'
+import { tiene } from '../cliente'
 import { BotonEscanear } from '../escaner'
+import { esServicio } from '../fotocopias'
+import Fotocopias from './Fotocopias'
 import { db } from '../firebase'
 import { ICONOS } from '../iconos'
 import { T } from '../textos'
@@ -24,6 +27,7 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
   const [error, setError] = useState('')
   const [listo, setListo] = useState<VentaCaja | null>(null)
   const [cobrando, setCobrando] = useState(false)
+  const [copias, setCopias] = useState(false)
   const campo = useRef<HTMLInputElement>(null)
   const moneda = ctx.ajustes.moneda
   const hoy = diaDe(new Date())
@@ -50,6 +54,13 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
       : [...c, { productoId: p.id, nombre: nombreProducto(p), precio: Number(p.precio) || 0, cantidad: 1 }])
     setBuscar('')
     campo.current?.focus()
+  }
+  // Fotocopias y otros servicios: si ya está la misma línea (mismo tipo y precio), se suman.
+  function agregarServicio(item: ItemVenta) {
+    setError(''); setListo(null); setCopias(false)
+    setCarrito((c) => c.some((i) => i.productoId === item.productoId)
+      ? c.map((i) => (i.productoId === item.productoId ? { ...i, cantidad: i.cantidad + item.cantidad } : i))
+      : [...c, item])
   }
   function cambiar(id: string, paso: number) {
     const p = ctx.productos.find((x) => x.id === id)
@@ -90,7 +101,7 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
         por: ctx.uid, porNombre: ctx.nombre, dia: hoy, fecha: serverTimestamp(),
       }
       lote.set(ref, venta)
-      for (const i of carrito) lote.update(doc(db, 'productos', i.productoId), { cantidad: increment(-i.cantidad), actualizado: serverTimestamp() })
+      for (const i of carrito.filter((x) => !esServicio(x.productoId))) lote.update(doc(db, 'productos', i.productoId), { cantidad: increment(-i.cantidad), actualizado: serverTimestamp() })
       await lote.commit()
       setListo({ id: ref.id, ...venta, fecha: undefined })
       setCarrito([]); setRecibido(''); setDescuento(''); setMetodo('efectivo')
@@ -123,9 +134,12 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
             ))}
           </div>
         )}
+        {tiene('fotocopias') && <button className="btn btn-acento" onClick={() => setCopias(true)}>{ICONOS.copias} Fotocopias</button>}
         {buscar && resultados.length === 0 && !error && <p className="suave chico">No encontré nada con "{buscar}".</p>}
         {error && <p className="error">{error}</p>}
       </div>
+
+      {copias && <Fotocopias ctx={ctx} onAgregar={agregarServicio} onCerrar={() => setCopias(false)} />}
 
       {listo && (
         <div className="panel destacado">
@@ -137,10 +151,10 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
 
       <div className="panel">
         <h3>Venta actual</h3>
-        {carrito.length === 0 && <p className="suave chico">Todavía no hay nada. Busca un {T.producto} arriba o escanea su código.</p>}
+        {carrito.length === 0 && <p className="suave chico">Todavía no hay nada. Busca un {T.producto} arriba o escanea su código{tiene('fotocopias') ? ', o toca Fotocopias' : ''}.</p>}
         {carrito.map((i) => (
           <div key={i.productoId} className="caja-item">
-            <div><b>{i.nombre}</b><small className="suave">{dinero(i.precio, moneda)} c/u</small></div>
+            <div><b>{i.nombre}</b><small className="suave">{i.unidad ? `${i.cantidad} ${i.unidad}${i.cantidad === 1 ? '' : 's'} · ${dinero(i.precio, moneda)} c/u` : `${dinero(i.precio, moneda)} c/u`}</small></div>
             <div className="caja-cant">
               <button className="btn btn-borde" aria-label={`Quitar uno de ${i.nombre}`} onClick={() => cambiar(i.productoId, -1)}>−</button>
               <b>{i.cantidad}</b>
@@ -206,7 +220,7 @@ function FilaVenta({ v, ctx }: { v: VentaCaja; ctx: Contexto }) {
   return (
     <div className="caja-item" style={v.anulada ? { opacity: 0.55 } : undefined}>
       <div>
-        <b>{v.items.map((i) => `${i.cantidad} ${i.nombre}`).join(', ')}</b>
+        <b>{v.items.map((i) => (i.unidad ? `${i.nombre} (${i.cantidad} ${i.unidad}${i.cantidad === 1 ? '' : 's'})` : `${i.cantidad} ${i.nombre}`)).join(', ')}</b>
         <small className="suave">{hora(v)} · {METODOS[v.metodo]} · {v.porNombre}{v.anulada ? ' · ANULADA' : ''}</small>
         {error && <small className="error">{error}</small>}
       </div>
@@ -222,7 +236,7 @@ export function recibo(v: Pick<VentaCaja, 'items' | 'total' | 'descuento' | 'met
     `*${ctx.ajustes.nombreTienda}*`,
     `Recibo del ${new Date().toLocaleDateString('es-NI', { day: 'numeric', month: 'long', year: 'numeric' })}`,
     '',
-    ...v.items.map((i) => `${i.cantidad} x ${i.nombre} — ${dinero(i.precio * i.cantidad, m)}`),
+    ...v.items.map((i) => (i.unidad ? `${i.nombre}: ${i.cantidad} ${i.unidad}${i.cantidad === 1 ? '' : 's'} x ${dinero(i.precio, m)} — ${dinero(i.precio * i.cantidad, m)}` : `${i.cantidad} x ${i.nombre} — ${dinero(i.precio * i.cantidad, m)}`)),
     ...(v.descuento ? [`Descuento: -${dinero(v.descuento, m)}`] : []),
     `*Total: ${dinero(v.total, m)}* (${METODOS[v.metodo]})`,
     ...(v.recibido ? [`Pagó con ${dinero(v.recibido, m)} · Vuelto ${dinero(v.recibido - v.total, m)}`] : []),

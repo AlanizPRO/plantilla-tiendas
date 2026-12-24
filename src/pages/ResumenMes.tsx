@@ -3,6 +3,7 @@ import { Fragment, useMemo, useState } from 'react'
 import { tiene } from '../cliente'
 import { Vacio } from '../componentes'
 import { col, dinero, METODOS, todos, totalProforma, useLista, type MetodoPago, type Producto, type Proforma, type VentaCaja } from '../datos'
+import { esServicio } from '../fotocopias'
 import { T } from '../textos'
 import type { Contexto } from './Tienda'
 
@@ -51,7 +52,7 @@ export default function ResumenMes({ ctx }: { ctx: Contexto }) {
   // Lo más vendido y la ganancia (precio cobrado menos costo actual del producto; el descuento se resta aparte).
   const masVendidos = useMemo(() => {
     const m = new Map<string, { nombre: string; unidades: number; monto: number }>()
-    for (const v of ventasCaja) for (const i of v.items) {
+    for (const v of ventasCaja) for (const i of v.items.filter((x) => !esServicio(x.productoId))) {
       const x = m.get(i.productoId) ?? { nombre: i.nombre, unidades: 0, monto: 0 }
       x.unidades += i.cantidad; x.monto += i.precio * i.cantidad; m.set(i.productoId, x)
     }
@@ -61,6 +62,9 @@ export default function ResumenMes({ ctx }: { ctx: Contexto }) {
   const sinCosto = masVendidos.filter(([id]) => !costoDe.get(id)).length
   const costoVendido = ventasCaja.reduce((s, v) => s + v.items.reduce((t, i) => t + (costoDe.get(i.productoId) ?? 0) * i.cantidad, 0), 0)
   const gananciaCaja = totalCaja - costoVendido
+  const servicioItems = ventasCaja.flatMap((v) => v.items.filter((i) => esServicio(i.productoId)))
+  const totalCopias = servicioItems.reduce((s, i) => s + i.precio * i.cantidad, 0)
+  const carasCopias = servicioItems.filter((i) => i.unidad === 'cara').reduce((s, i) => s + i.cantidad, 0)
   const porMetodo = (Object.keys(METODOS) as MetodoPago[]).map((k) => [k, ventasCaja.filter((v) => v.metodo === k).reduce((s, v) => s + v.total, 0)] as const).filter(([, n]) => n > 0)
   const cambio = Number(ctx.ajustes.tipoCambio) || 0
   const enDolares = cambio > 0 ? totalGeneral / cambio : null
@@ -82,6 +86,7 @@ export default function ResumenMes({ ctx }: { ctx: Contexto }) {
             <dt>Unidades vendidas</dt><dd>{masVendidos.reduce((s, [, x]) => s + x.unidades, 0)}</dd>
             <dt>Total cobrado</dt><dd><b>{dinero(totalCaja, moneda)}</b></dd>
             {porMetodo.map(([k, n]) => <Fragment key={k}><dt>{METODOS[k]}</dt><dd>{dinero(n, moneda)}</dd></Fragment>)}
+            {servicioItems.length > 0 && <><dt>Fotocopias y servicios</dt><dd>{dinero(totalCopias, moneda)}{carasCopias ? ` · ${carasCopias} caras` : ''}</dd></>}
             {ctx.admin && <><dt>Costo de lo vendido</dt><dd>{dinero(costoVendido, moneda)}</dd><dt>Ganancia</dt><dd><b>{dinero(gananciaCaja, moneda)}</b></dd></>}
           </dl>
           {ctx.admin && sinCosto > 0 && <p className="suave chico">{sinCosto} {sinCosto === 1 ? `${T.producto} vendido no tiene` : `${T.productos} vendidos no tienen`} costo: ponlo en {T.Productos} → Editar para que la ganancia salga exacta.</p>}

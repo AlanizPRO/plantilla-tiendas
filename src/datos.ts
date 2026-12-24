@@ -18,7 +18,8 @@ export type Producto = {
   cantidad?: number; minimo?: number
 }
 /** Venta hecha en la Caja (módulo existencias): varios productos con su cantidad. */
-export type ItemVenta = { productoId: string; nombre: string; precio: number; cantidad: number }
+// unidad: solo en servicios (fotocopias): 'cara', 'página'… Los servicios llevan productoId 'servicio-…' y no restan inventario.
+export type ItemVenta = { productoId: string; nombre: string; precio: number; cantidad: number; unidad?: string }
 export type MetodoPago = 'efectivo' | 'transferencia' | 'tarjeta'
 export type VentaCaja = {
   id: string; items: ItemVenta[]; total: number; descuento: number; metodo: MetodoPago; recibido?: number
@@ -62,6 +63,7 @@ export type Ajustes = {
   imagenPago?: boolean                        // hay imagen de formas de pago en pagos/formas (no se sube desde esta plantilla todavía)
   catalogoMensaje?: string                    // mensaje propio de la portada (si está vacío, el del tema)
   catalogoFondos?: Record<string, string>     // temas con foto propia: id del tema → miniatura (la foto grande va en fondos/{id})
+  copias?: { precios: Record<string, number>; extras: { nombre: string; precio: number; unidad: string }[] } // precios de fotocopias
 }
 
 export const AJUSTES_INICIALES: Ajustes = {
