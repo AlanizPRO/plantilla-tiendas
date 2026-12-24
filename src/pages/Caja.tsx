@@ -2,7 +2,7 @@ import { doc, increment, query, serverTimestamp, updateDoc, where, writeBatch } 
 import { Fragment, useMemo, useRef, useState } from 'react'
 import { Vacio } from '../componentes'
 import {
-  agotado, col, diaDe, dinero, enlaceWhatsApp, mensajeError, METODOS, nombreProducto, quedan, totalItems, useLista,
+  agotado, col, compararProductos, diaDe, dinero, enlaceWhatsApp, mensajeError, METODOS, nombreProducto, quedan, totalItems, useLista,
   type ItemVenta, type MetodoPago, type Producto, type VentaCaja,
 } from '../datos'
 import { tiene } from '../cliente'
@@ -52,7 +52,7 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
     if (!b) return []
     return vendibles
       .filter((p) => normal(`${p.marca} ${p.modelo} ${p.codigo ?? ''} ${p.estilo ?? ''} ${p.color ?? ''}`).includes(b))
-      .sort((a, c) => Number(agotado(a)) - Number(agotado(c)) || nombreProducto(a).localeCompare(nombreProducto(c)))
+      .sort((a, c) => Number(agotado(a)) - Number(agotado(c)) || compararProductos(a, c))
       .slice(0, 8)
   }, [buscar, vendibles])
 
@@ -104,7 +104,7 @@ export default function Caja({ ctx }: { ctx: Contexto }) {
     const b = normal(buscarDueno)
     return vendibles.filter((p) => !(p.codigo ?? '').trim())
       .filter((p) => !b || normal(`${p.marca} ${p.modelo} ${p.estilo ?? ''} ${p.color ?? ''}`).includes(b))
-      .sort((a, c) => nombreProducto(a).localeCompare(nombreProducto(c)))
+      .sort((a, c) => compararProductos(a, c))
       .slice(0, 8)
   }, [buscarDueno, vendibles])
   async function guardarCodigo(p: Producto) {

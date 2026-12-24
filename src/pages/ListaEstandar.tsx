@@ -2,7 +2,7 @@ import { arrayRemove, arrayUnion, doc, serverTimestamp, setDoc, writeBatch } fro
 import { useMemo, useState } from 'react'
 import { cliente, tiene } from '../cliente'
 import { Hoja } from '../componentes'
-import { col, mensajeError, MINIMO_INICIAL } from '../datos'
+import { col, compararTexto, mensajeError, MINIMO_INICIAL } from '../datos'
 import { db } from '../firebase'
 import { LISTAS } from '../listasEstandar'
 import { T } from '../textos'
@@ -37,6 +37,7 @@ export default function ListaEstandar({ ctx, onCerrar, onListo }: { ctx: Context
     .flatMap((l) => l.productos.map((nombre) => ({ nombre, lista: l })))
     .filter((f) => !b || normal(f.nombre).includes(b))
     .filter((f) => quitados.includes(f.nombre) === verQuitados)
+    .sort((x, y) => compararTexto(x.nombre, y.nombre))
   const marcados = Object.entries(elegidos)
   const poner = (nombre: string, k: 'precio' | 'cantidad' | 'nombre' | 'descripcion', v: string) => setElegidos((e) => ({ ...e, [nombre]: { ...e[nombre], [k]: v } }))
   const marcar = (nombre: string, listaId: string) => setElegidos((e) => {

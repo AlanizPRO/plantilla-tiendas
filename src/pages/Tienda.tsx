@@ -1,10 +1,10 @@
 import type { User } from 'firebase/auth'
 import { orderBy, query } from 'firebase/firestore'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { cargarInventarioInicial, inventarioInicial, marcarCargado } from '../cargaInicial'
 import { cliente, tiene } from '../cliente'
 import { Barra, Encabezado, type Pestana } from '../componentes'
-import { col, enlaceWhatsApp, todos, useAjustesConEstado, useDoc, useLista, type Ajustes as TAjustes, type Producto, type Seleccion, type Vitrina } from '../datos'
+import { col, compararProductos, enlaceWhatsApp, todos, useAjustesConEstado, useDoc, useLista, type Ajustes as TAjustes, type Producto, type Seleccion, type Vitrina } from '../datos'
 import { ponerCalidadFotos } from '../fotos'
 import { ICONOS } from '../iconos'
 import { salir } from '../sesion'
@@ -41,7 +41,8 @@ export default function Tienda({ usuario, admin, nombre, telefono, botonTema }: 
   // Las fotos nuevas (del dueño y de los vendedores) salen con la calidad elegida en Ajustes.
   useEffect(() => { ponerCalidadFotos(ajustes.fotoKB) }, [ajustes.fotoKB])
   const productosVivos = useLista<Producto>(todos('productos'))
-  const productos = productosVivos ?? []
+  // En orden alfabético en toda la app (Vitrinas, selecciones, proformas…).
+  const productos = useMemo(() => [...(productosVivos ?? [])].sort(compararProductos), [productosVivos])
   const vitrinas = (useLista<Vitrina>(query(col('vitrinas'), orderBy('orden'))) ?? [])
   const selecciones = useLista<Seleccion>(todos('selecciones')) ?? []
   const respondidas = selecciones.filter((s) => s.estado === 'respondida' && (admin || s.vendedorUid === usuario.uid))
