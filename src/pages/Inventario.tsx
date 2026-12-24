@@ -1,15 +1,16 @@
-import { addDoc, deleteDoc, deleteField, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
+import { addDoc, deleteDoc, deleteField, doc, getDoc, increment, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, TouchEvent } from 'react'
 import { tiene } from '../cliente'
 import { Hoja, Vacio } from '../componentes'
 import {
-  col, dinero, ESTADOS, mensajeError, nombreProducto, useDoc, type Estado, type Foto, type Producto, type Vitrina,
+  agotado, col, dinero, ESTADOS, mensajeError, minimoDe, MINIMO_INICIAL, nombreProducto, porAgotarse, quedan, useDoc, type Estado, type Foto, type Producto, type Vitrina,
 } from '../datos'
 import { db } from '../firebase'
 import { prepararFoto } from '../fotos'
 import { ICONOS } from '../iconos'
 import Camara from '../camara'
+import { BotonEscanear } from '../escaner'
 import { AvisarDueno } from '../avisoVenta'
 import { T } from '../textos'
 import { BarraSeleccion, HojaMover } from './MoverVarios'
@@ -30,18 +31,32 @@ export function Tarjeta({ p, ctx, onClick, marcado }: { p: Producto; ctx: Contex
       <b>{nombreProducto(p)}</b>
       {p.color && <small className="suave">{p.color}</small>}
       <small>{dinero(p.precio, ctx.ajustes.moneda)}</small>
-      <span className={`pill ${pill}`}>{p.estado === 'exhibicion' ? lugarDe(p, ctx.vitrinas) : texto}</span>
+      {tiene('existencias') && p.estado !== 'vendido'
+        ? <span className={`pill ${agotado(p) ? 'p-rosa' : porAgotarse(p) ? 'p-amarillo' : 'p-verde'}`}>{agotado(p) ? 'Agotado' : `${quedan(p)} ${quedan(p) === 1 ? 'unidad' : 'unidades'}`}</span>
+        : <span className={`pill ${pill}`}>{p.estado === 'exhibicion' ? lugarDe(p, ctx.vitrinas) : texto}</span>}
     </button>
   )
 }
 
 // Buscador con filtros que usan Inventario y la nueva selección.
-export function useFiltro(productos: Producto[], inicial: Estado | 'todos' | 'disponibles' = 'disponibles') {
+// Con existencias se filtra por cuántas quedan: hay, se están acabando o agotados.
+type FiltroEstado = Estado | 'todos' | 'disponibles' | 'pocas' | 'agotados'
+const pasaEstado = (p: Producto, estado: FiltroEstado) => {
+  if (estado === 'todos') return true
+  if (tiene('existencias')) {
+    if (p.estado === 'vendido' || p.estado === 'apartado') return estado === p.estado
+    if (estado === 'disponibles') return !agotado(p)
+    if (estado === 'pocas') return porAgotarse(p)
+    if (estado === 'agotados') return agotado(p)
+  }
+  return estado === 'disponibles' ? p.estado === 'exhibicion' || p.estado === 'bodega' : p.estado === estado
+}
+export function useFiltro(productos: Producto[], inicial: FiltroEstado = 'disponibles') {
   const [buscar, setBuscar] = useState('')
-  const [estado, setEstado] = useState<Estado | 'todos' | 'disponibles'>(inicial)
+  const [estado, setEstado] = useState<FiltroEstado>(inicial)
   const [estilo, setEstilo] = useState('')
   const lista = useMemo(() => productos
-    .filter((p) => estado === 'todos' || (estado === 'disponibles' ? p.estado === 'exhibicion' || p.estado === 'bodega' : p.estado === estado))
+    .filter((p) => pasaEstado(p, estado))
     .filter((p) => !estilo || p.estilo === estilo)
     .filter((p) => `${p.marca} ${p.modelo} ${p.codigo ?? ''} ${p.color ?? ''} ${p.material ?? ''}`.toLowerCase().includes(buscar.trim().toLowerCase()))
     .sort((a, b) => nombreProducto(a).localeCompare(nombreProducto(b))), [productos, buscar, estado, estilo])
@@ -53,18 +68,20 @@ export function Filtros({ f, estilos, conEstados = true }: { f: ReturnType<typeo
     <>
       <div className="fila" style={{ flexWrap: 'nowrap' }}>
         <label className="campo" style={{ flex: 1 }} htmlFor="buscar"><span hidden>Buscar</span>
-          <input id="buscar" value={f.buscar} onChange={(e) => f.setBuscar(e.target.value)} placeholder="Buscar marca, modelo o código" />
+          <input id="buscar" value={f.buscar} onChange={(e) => f.setBuscar(e.target.value)} placeholder={`Buscar ${T.marca}, ${T.modelo} o código`} />
         </label>
-        <label className="campo" htmlFor="estilo"><span hidden>Estilo</span>
+        <label className="campo" htmlFor="estilo"><span hidden>{T.Estilo}</span>
           <select id="estilo" value={f.estilo} onChange={(e) => f.setEstilo(e.target.value)}>
-            <option value="">Todos los estilos</option>
+            <option value="">{T.Estilos}: todos</option>
             {estilos.map((e) => <option key={e} value={e}>{e}</option>)}
           </select>
         </label>
       </div>
       {conEstados && (
         <div className="tabs" role="tablist">
-          {([['disponibles', 'Disponibles'], ['exhibicion', 'En exhibición'], ['bodega', 'Bodega'], ['apartado', 'Apartados'], ['vendido', 'Vendidos'], ['todos', 'Todos']] as const).map(([id, n]) => (
+          {(tiene('existencias')
+            ? [['disponibles', 'Hay'], ['pocas', 'Se están acabando'], ['agotados', 'Agotados'], ['todos', 'Todos']] as const
+            : [['disponibles', 'Disponibles'], ['exhibicion', 'En exhibición'], ['bodega', 'Bodega'], ['apartado', 'Apartados'], ['vendido', 'Vendidos'], ['todos', 'Todos']] as const).map(([id, n]) => (
             <button key={id} className="tab" role="tab" aria-selected={f.estado === id} onClick={() => f.setEstado(id)}>{n}</button>
           ))}
         </div>
@@ -74,7 +91,9 @@ export function Filtros({ f, estilos, conEstados = true }: { f: ReturnType<typeo
 }
 
 // Lo que vale lo que todavía no se ha vendido: precio de venta de cada pieza (una pieza = una fila), sin costos.
-export const valorInventario = (productos: Producto[]) => productos.filter((p) => p.estado !== 'vendido').reduce((s, p) => s + (Number(p.precio) || 0), 0)
+// Con existencias, cada producto vale su precio por las unidades que quedan.
+export const valorInventario = (productos: Producto[]) => productos.filter((p) => p.estado !== 'vendido')
+  .reduce((s, p) => s + (Number(p.precio) || 0) * (tiene('existencias') ? quedan(p) : 1), 0)
 
 export default function Inventario({ ctx, nuevo: abrirNuevo }: { ctx: Contexto; nuevo?: boolean }) {
   const f = useFiltro(ctx.productos)
@@ -352,6 +371,7 @@ export function HojaProducto({ p, ctx, onCerrar }: { p: Producto; ctx: Contexto;
         {p.descripcion && <p className="suave">{p.descripcion}</p>}
         {p.codigo && <Variantes p={p} ctx={ctx} />}
       </div>
+      {tiene('existencias') && <Existencias p={p} ctx={ctx} />}
       <SelectorLugar ctx={ctx} estado={p.estado} vitrinaId={p.vitrinaId} segmento={p.segmento} onCambiar={mover} />
       {error && <p className="error">{error}</p>}
       {aviso && <AvisarDueno ajustes={ctx.ajustes} texto={aviso} onListo={() => setAviso('')} />}
@@ -372,6 +392,7 @@ function FormProducto({ ctx, p, onCerrar }: { ctx: Contexto; p?: Producto; onCer
   const [f, setF] = useState({
     marca: p?.marca ?? '', modelo: p?.modelo ?? '', codigo: p?.codigo ?? '', estilo: p?.estilo ?? '', material: p?.material ?? '',
     color: p?.color ?? '', descripcion: p?.descripcion ?? '', precio: p ? String(p.precio) : '',
+    cantidad: p ? String(quedan(p)) : '', minimo: p ? String(minimoDe(p)) : String(MINIMO_INICIAL),
   })
   const costoGuardado = useDoc<{ costo: number }>(p ? `costos/${p.id}` : null)
   const [costo, setCosto] = useState<string | null>(null)
@@ -398,7 +419,7 @@ function FormProducto({ ctx, p, onCerrar }: { ctx: Contexto; p?: Producto; onCer
   }
 
   async function guardar() {
-    if (!f.marca.trim() && !f.modelo.trim()) { setError('Escribe la marca o el modelo.'); return }
+    if (!f.marca.trim() && !f.modelo.trim()) { setError(`Escribe ${T.marca} o ${T.modelo}.`); return }
     if (!(Number(f.precio) > 0)) { setError('Escribe el precio.'); return }
     setGuardando(true); setError('')
     try {
@@ -415,6 +436,7 @@ function FormProducto({ ctx, p, onCerrar }: { ctx: Contexto; p?: Producto; onCer
         marca: f.marca.trim(), modelo: f.modelo.trim(), codigo: f.codigo.trim(), estilo: f.estilo, material: f.material.trim(),
         color: f.color.trim(), descripcion: f.descripcion.trim(), precio: Number(f.precio), fotos, miniatura,
         ...lugar, actualizado: serverTimestamp(),
+        ...(tiene('existencias') ? { cantidad: Math.max(0, Math.floor(Number(f.cantidad) || 0)), minimo: Math.max(0, Math.floor(Number(f.minimo) || 0)) } : {}),
       }
       if (p) await updateDoc(ref, datos)
       else await setDoc(ref, { ...datos, creado: serverTimestamp(), creadoPor: ctx.uid, creadoPorNombre: ctx.nombre })
@@ -445,23 +467,26 @@ function FormProducto({ ctx, p, onCerrar }: { ctx: Contexto; p?: Producto; onCer
         {camara && <Camara onFoto={(f) => agregarFotos([f])} onCerrar={() => setCamara(false)} />}
       </div>
       <div className="campos">
-        <label className="campo" htmlFor="p-marca">Marca<input id="p-marca" value={f.marca} onChange={(e) => poner('marca', e.target.value)} placeholder="Ej. Casio" /></label>
-        <label className="campo" htmlFor="p-modelo">Modelo<input id="p-modelo" value={f.modelo} onChange={(e) => poner('modelo', e.target.value)} placeholder="Ej. Edifice EFR-526" /></label>
+        <label className="campo" htmlFor="p-marca">{T.Marca}<input id="p-marca" value={f.marca} onChange={(e) => poner('marca', e.target.value)} placeholder={T.marca === 'marca' && T.producto === 'reloj' ? 'Ej. Casio' : ''} /></label>
+        <label className="campo" htmlFor="p-modelo">{T.Modelo}<input id="p-modelo" value={f.modelo} onChange={(e) => poner('modelo', e.target.value)} placeholder={T.producto === 'reloj' ? 'Ej. Edifice EFR-526' : ''} /></label>
         <label className="campo" htmlFor="p-precio">Precio de venta *<input id="p-precio" type="number" inputMode="decimal" min={0} value={f.precio} onChange={(e) => poner('precio', e.target.value)} /></label>
         {ctx.admin && <label className="campo" htmlFor="p-costo">Costo (solo tú lo ves)<input id="p-costo" type="number" inputMode="decimal" min={0}
           value={costo ?? (costoGuardado?.costo ? String(costoGuardado.costo) : '')} onChange={(e) => setCosto(e.target.value)} /></label>}
-        <label className="campo" htmlFor="p-estilo">Estilo
+        {tiene('existencias') && <label className="campo" htmlFor="p-cantidad">Cantidad que hay<input id="p-cantidad" type="number" inputMode="numeric" min={0} value={f.cantidad} onChange={(e) => poner('cantidad', e.target.value)} placeholder="Ej. 24" /></label>}
+        {tiene('existencias') && <label className="campo" htmlFor="p-minimo">Avisar cuando queden<input id="p-minimo" type="number" inputMode="numeric" min={0} value={f.minimo} onChange={(e) => poner('minimo', e.target.value)} /></label>}
+        <label className="campo" htmlFor="p-estilo">{T.Estilo}
           <select id="p-estilo" value={f.estilo} onChange={(e) => poner('estilo', e.target.value)}>
-            <option value="">Sin estilo</option>
+            <option value="">Sin {T.estilo}</option>
             {ctx.ajustes.estilos.map((e) => <option key={e} value={e}>{e}</option>)}
           </select>
         </label>
-        <label className="campo" htmlFor="p-codigo">Código (opcional)<input id="p-codigo" value={f.codigo} onChange={(e) => poner('codigo', e.target.value)} /></label>
-        <label className="campo" htmlFor="p-material">Material<input id="p-material" value={f.material} onChange={(e) => poner('material', e.target.value)} placeholder="Ej. Acero inoxidable" /></label>
-        <label className="campo" htmlFor="p-color">Color<input id="p-color" value={f.color} onChange={(e) => poner('color', e.target.value)} placeholder="Ej. Plateado" /></label>
+        <label className="campo" htmlFor="p-codigo">{tiene('existencias') ? 'Código de barras (opcional)' : 'Código (opcional)'}<span className="fila" style={{ flexWrap: 'nowrap' }}><input id="p-codigo" style={{ flex: 1 }} value={f.codigo} onChange={(e) => poner('codigo', e.target.value)} />
+          {tiene('existencias') && <BotonEscanear onCodigo={(c) => poner('codigo', c)} />}</span></label>
+        <label className="campo" htmlFor="p-material">Material<input id="p-material" value={f.material} onChange={(e) => poner('material', e.target.value)} placeholder={T.producto === 'reloj' ? 'Ej. Acero inoxidable' : ''} /></label>
+        <label className="campo" htmlFor="p-color">Color<input id="p-color" value={f.color} onChange={(e) => poner('color', e.target.value)} placeholder={T.producto === 'reloj' ? 'Ej. Plateado' : ''} /></label>
       </div>
       <SelectorLugar ctx={ctx} {...lugar} onCambiar={setLugar} />
-      <label className="campo" htmlFor="p-desc">Descripción (la ve el cliente)<textarea id="p-desc" value={f.descripcion} onChange={(e) => poner('descripcion', e.target.value)} placeholder="Ej. Resistente al agua 100 m, cristal de zafiro" /></label>
+      <label className="campo" htmlFor="p-desc">Descripción (la ve el cliente)<textarea id="p-desc" value={f.descripcion} onChange={(e) => poner('descripcion', e.target.value)} placeholder={T.producto === 'reloj' ? 'Ej. Resistente al agua 100 m, cristal de zafiro' : ''} /></label>
       {error && <p className="error">{error}</p>}
       <button className="btn btn-principal" disabled={guardando || procesando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar'}</button>
     </Hoja>
@@ -540,5 +565,57 @@ function Variantes({ p, ctx }: { p: Producto; ctx: Contexto }) {
   mismas.forEach((x) => { const c = x.color || 'Sin color'; colores.set(c, (colores.get(c) ?? 0) + 1) })
   return (
     <p className="suave chico"><b>Mismo código ({p.codigo}):</b> {mismas.length} más — {[...colores.entries()].map(([c, n]) => `${c} ${n}`).join(', ')}</p>
+  )
+}
+
+// Unidades que hay de un producto. El equipo suma las que llegan (compra al proveedor); el dueño también puede corregir el conteo.
+function Existencias({ p, ctx }: { p: Producto; ctx: Contexto }) {
+  const [llegaron, setLlegaron] = useState('')
+  const [conteo, setConteo] = useState('')
+  const [error, setError] = useState('')
+  const [ok, setOk] = useState('')
+  async function sumar() {
+    const n = Math.floor(Number(llegaron))
+    if (!(n > 0)) { setError('Escribe cuántas unidades llegaron.'); return }
+    setError('')
+    try {
+      const lote = writeBatch(db)
+      lote.update(doc(db, 'productos', p.id), { cantidad: increment(n), actualizado: serverTimestamp() })
+      lote.set(doc(col('movimientos')), { productoId: p.id, de: `${quedan(p)} unidades`, a: `+${n} llegaron`, por: ctx.uid, porNombre: ctx.nombre, fecha: serverTimestamp() })
+      await lote.commit()
+      setLlegaron(''); setOk(`Se sumaron ${n} ✓`)
+    } catch (e) { setError(mensajeError(e)) }
+  }
+  async function corregir() {
+    const n = Math.floor(Number(conteo))
+    if (conteo.trim() === '' || !(n >= 0)) { setError('Escribe cuántas unidades contaste.'); return }
+    setError('')
+    try {
+      const lote = writeBatch(db)
+      lote.update(doc(db, 'productos', p.id), { cantidad: n, actualizado: serverTimestamp() })
+      lote.set(doc(col('movimientos')), { productoId: p.id, de: `${quedan(p)} unidades`, a: `conteo: ${n}`, por: ctx.uid, porNombre: ctx.nombre, fecha: serverTimestamp() })
+      await lote.commit()
+      setConteo(''); setOk(`Ahora hay ${n} ✓`)
+    } catch (e) { setError(mensajeError(e)) }
+  }
+  return (
+    <div className="panel">
+      <h3>Unidades</h3>
+      <p><b style={{ fontSize: '1.3rem' }}>{quedan(p)}</b> {quedan(p) === 1 ? 'unidad' : 'unidades'}{' '}
+        {agotado(p) ? <span className="pill p-rosa">Agotado</span> : porAgotarse(p) ? <span className="pill p-amarillo">Se está acabando</span> : null}</p>
+      <p className="suave chico">Se avisa cuando quedan {minimoDe(p)} o menos. Cada venta en la Caja las resta sola.</p>
+      <div className="fila">
+        <label className="campo" style={{ flex: 1 }} htmlFor="e-llegaron">Llegaron<input id="e-llegaron" type="number" inputMode="numeric" min={1} value={llegaron} onChange={(e) => setLlegaron(e.target.value)} placeholder="Ej. 12" /></label>
+        <button className="btn btn-principal" onClick={sumar}>Sumar</button>
+      </div>
+      {ctx.admin && (
+        <div className="fila">
+          <label className="campo" style={{ flex: 1 }} htmlFor="e-conteo">Contaste y hay<input id="e-conteo" type="number" inputMode="numeric" min={0} value={conteo} onChange={(e) => setConteo(e.target.value)} /></label>
+          <button className="btn btn-borde" onClick={corregir}>Corregir</button>
+        </div>
+      )}
+      {error && <p className="error">{error}</p>}
+      {ok && <p className="ok">{ok}</p>}
+    </div>
   )
 }

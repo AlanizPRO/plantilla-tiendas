@@ -42,8 +42,8 @@ export default function Ajustes({ ajustes, productos, vitrinas }: { ajustes: TAj
         <label className="campo" htmlFor="a-dir">Dirección<input id="a-dir" value={a.direccion} onChange={(e) => poner('direccion', e.target.value)} /></label>
       </div>
       <div className="panel">
-        <h3>Estilos</h3>
-        <p className="suave chico">Sirven para filtrar rápido cuando un cliente pide "algo deportivo" o "algo elegante".</p>
+        <h3>{T.Estilos}</h3>
+        <p className="suave chico">{T.estilo === 'estilo' ? 'Sirven para filtrar rápido cuando un cliente pide "algo deportivo" o "algo elegante".' : `Sirven para ordenar y filtrar rápido tus ${T.productos}.`}</p>
         <div className="fila">
           {a.estilos.map((e) => (
             <span key={e} className="pill p-principal">{e}{' '}
@@ -52,8 +52,8 @@ export default function Ajustes({ ajustes, productos, vitrinas }: { ajustes: TAj
           ))}
         </div>
         <form className="fila" onSubmit={(ev) => { ev.preventDefault(); agregarEstilo() }}>
-          <label className="campo" style={{ flex: 1 }} htmlFor="a-estilo"><span hidden>Estilo nuevo</span>
-            <input id="a-estilo" value={nuevo} onChange={(e) => setNuevo(e.target.value)} placeholder="Ej. Vintage" /></label>
+          <label className="campo" style={{ flex: 1 }} htmlFor="a-estilo"><span hidden>{T.Estilo} nuev{T.estilo.endsWith("a") ? "a" : "o"}</span>
+            <input id="a-estilo" value={nuevo} onChange={(e) => setNuevo(e.target.value)} placeholder={T.estilo === 'estilo' ? 'Ej. Vintage' : 'Ej. Cuadernos'} /></label>
           <button className="btn btn-acento" type="submit">Agregar</button>
         </form>
       </div>
@@ -88,7 +88,7 @@ export default function Ajustes({ ajustes, productos, vitrinas }: { ajustes: TAj
       <BotonRespaldo hojas={[
         { coleccion: 'productos', nombre: T.Productos }, { coleccion: 'costos', nombre: 'Costos' }, { coleccion: 'vitrinas', nombre: T.Ubicaciones },
         { coleccion: 'proformas', nombre: 'Proformas' }, { coleccion: 'selecciones', nombre: 'Selecciones' }, { coleccion: 'movimientos', nombre: 'Movimientos' },
-        { coleccion: 'usuarios', nombre: 'Colaboradores' },
+        { coleccion: 'usuarios', nombre: 'Colaboradores' }, { coleccion: 'ventasCaja', nombre: 'Ventas de caja' },
       ]} />
     </section>
   )

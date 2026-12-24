@@ -46,13 +46,27 @@ service cloud.firestore {
       allow delete: if esAdmin();
       // Los colaboradores también agregan productos nuevos (sin costo, que va aparte), pero no los venden al crearlos.
       allow create: if esAdmin() || (esVendedor()
-        && request.resource.data.keys().hasOnly(['marca', 'modelo', 'codigo', 'estilo', 'material', 'color', 'descripcion', 'precio', 'fotos', 'miniatura', 'estado', 'vitrinaId', 'segmento', 'actualizado', 'creado', 'creadoPor', 'creadoPorNombre'])
+        && request.resource.data.keys().hasOnly(['marca', 'modelo', 'codigo', 'estilo', 'material', 'color', 'descripcion', 'precio', 'fotos', 'miniatura', 'estado', 'vitrinaId', 'segmento', 'actualizado', 'creado', 'creadoPor', 'creadoPorNombre', 'cantidad', 'minimo'])
         && request.resource.data.creadoPor == request.auth.uid
         && request.resource.data.precio is number && request.resource.data.precio > 0
         && request.resource.data.estado in ['exhibicion', 'bodega', 'apartado']);
-      // Los vendedores pueden mover, apartar, vender y cambiar fotos; el dueño cambia todo.
+      // Los vendedores pueden mover, apartar, vender, cambiar fotos y cambiar las unidades (venta en caja o mercadería que llegó);
+      // el dueño cambia todo.
       allow update: if esAdmin() || (esVendedor()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'vitrinaId', 'segmento', 'actualizado', 'vendidoEn', 'fotos', 'miniatura', 'estadoAntes']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'vitrinaId', 'segmento', 'actualizado', 'vendidoEn', 'fotos', 'miniatura', 'estadoAntes', 'cantidad'])
+        && request.resource.data.get('cantidad', 0) is number);
+    }
+
+    // Ventas de la Caja (módulo existencias): el equipo cobra; solo el dueño anula o borra.
+    match /ventasCaja/{id} {
+      allow read: if esEquipo();
+      allow create: if esEquipo() && request.resource.data.por == request.auth.uid
+        && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 200
+        && request.resource.data.total is number && request.resource.data.total >= 0
+        && request.resource.data.dia is string && request.resource.data.fecha == request.time;
+      allow update: if esAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['anulada', 'anuladaPor']);
+      allow delete: if esAdmin();
     }
 
     // Costos aparte: solo el dueño.
