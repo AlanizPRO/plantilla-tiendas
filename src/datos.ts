@@ -65,7 +65,7 @@ export type Ajustes = {
   catalogoMensaje?: string                    // mensaje propio de la portada (si está vacío, el del tema)
   catalogoFondos?: Record<string, string>     // temas con foto propia: id del tema → miniatura (la foto grande va en fondos/{id})
   listaQuitados?: string[]                    // productos de la lista estándar que la tienda no vende (no se muestran)
-  puntos?: { meta: number; premio: string }    // tarjeta de estrellas: cuántas para la regalía y cuál es
+  puntos?: { meta: number; premio: string; minimo?: number } // tarjeta de estrellas: cuántas para la regalía, cuál es y compra mínima para sumar
   copias?: { precios: Record<string, number>; extras: { nombre: string; precio: number; unidad: string }[] } // precios de fotocopias
 }
 
