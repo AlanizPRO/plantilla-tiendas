@@ -46,7 +46,7 @@ service cloud.firestore {
       allow delete: if esAdmin();
       // Los colaboradores también agregan productos nuevos (sin costo, que va aparte), pero no los venden al crearlos.
       allow create: if esAdmin() || (esVendedor()
-        && request.resource.data.keys().hasOnly(['marca', 'modelo', 'codigo', 'estilo', 'material', 'color', 'descripcion', 'precio', 'fotos', 'miniatura', 'estado', 'vitrinaId', 'segmento', 'actualizado', 'creado', 'creadoPor', 'creadoPorNombre', 'cantidad', 'minimo'])
+        && request.resource.data.keys().hasOnly(['marca', 'modelo', 'codigo', 'estilo', 'material', 'color', 'descripcion', 'precio', 'fotos', 'miniatura', 'estado', 'vitrinaId', 'segmento', 'actualizado', 'creado', 'creadoPor', 'creadoPorNombre', 'cantidad', 'minimo', 'origen'])
         && request.resource.data.creadoPor == request.auth.uid
         && request.resource.data.precio is number && request.resource.data.precio > 0
         && request.resource.data.estado in ['exhibicion', 'bodega', 'apartado']);

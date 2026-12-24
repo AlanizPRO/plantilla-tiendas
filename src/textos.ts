@@ -4,7 +4,9 @@ import { cliente } from './cliente'
 
 const BASE = { producto: 'producto', productos: 'productos', productoFemenino: false, ubicacion: 'vitrina', ubicaciones: 'vitrinas', ubicacionFemenino: true,
   // Nombres de los campos del producto: una papelería usa "Categoría" en vez de "Estilo" y "Nombre" en vez de "Modelo".
-  estilo: 'estilo', estilos: 'estilos', marca: 'marca', modelo: 'modelo' }
+  estilo: 'estilo', estilos: 'estilos', marca: 'marca', modelo: 'modelo',
+  // Nombre del botón y la hoja de la lista de productos comunes (listasEstandar.ts).
+  lista: 'Lista estándar' }
 const t = { ...BASE, ...((cliente as { textos?: Partial<typeof BASE> }).textos ?? {}) }
 const may = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 

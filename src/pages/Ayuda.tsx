@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { tiene } from '../cliente'
+import { cliente, tiene } from '../cliente'
 import { T } from '../textos'
 
 // Preguntas y ayuda: buscador y tarjetas con pasos cortos y un botón para ir a la pantalla de la que habla.
@@ -14,6 +14,10 @@ function preguntas(): Pregunta[] {
     { tema: T.Productos, pregunta: `¿Cómo cambio el precio de un ${T.producto}?`, palabras: 'precio cambiar editar subir bajar', soloDueno: true,
       pasos: [`Toca ${T.Productos} y abre el ${T.producto}.`, 'Toca Editar.', 'Cambia el precio y toca Guardar.'], vista: 'inventario', boton: `Ir a ${T.Productos}` },
   ]
+  if (((cliente as { listas?: string[] }).listas ?? []).length) lista.unshift(
+    { tema: T.Productos, pregunta: `¿Cómo agrego muchos ${T.productos} rápido?`, palabras: 'lista estándar varios muchos rápido librería cuadernos lápices',
+      pasos: [`Toca ${T.Productos} y luego el botón "${T.lista}".`, 'Busca o baja por la lista y marca lo que vendes.', `Escribe el precio${ex ? ' y la cantidad' : ''} de cada uno.`, 'Toca "Agregar".'],
+      ejemplo: 'Marca "Cuaderno 100 hojas rayado", precio 45, cantidad 30.', vista: 'inventario', boton: `Ir a ${T.Productos}` })
   if (ex) lista.push(
     { tema: 'Vender', pregunta: '¿Cómo hago una venta?', palabras: 'vender cobrar caja venta cliente',
       pasos: ['Toca Caja.', `Busca el ${T.producto} por nombre o escanea su código con la cámara.`, 'Tócalo para agregarlo. Con + y − cambias la cantidad.', 'Elige Efectivo, Transferencia o Tarjeta.', 'Toca "Cobrar".'],

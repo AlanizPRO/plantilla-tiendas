@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { tiene } from '../cliente'
+import { cliente, tiene } from '../cliente'
 import { T } from '../textos'
 
 // Tutorial para el dueño y los colaboradores: una lección por pantalla, con pasos cortos y un botón para ir ahí.
@@ -18,6 +18,7 @@ function lecciones(admin: boolean): Leccion[] {
     'Si un cliente ya eligió desde su enlace, aparece en "Clientes que ya eligieron".',
   ] })
   l.push({ titulo: T.Productos, vista: 'inventario', boton: `Ir a ${T.Productos}`, pasos: existencias ? [
+    ...(((cliente as { listas?: string[] }).listas ?? []).length ? [`Para empezar rápido toca el botón "${T.lista}": busca y marca lo que vendes y escribe precio y cantidad.`] : []),
     `Toca "+ Nuevo" para agregar un ${T.producto}: ${T.modelo}, precio, cantidad que hay y ${T.estilo}.`,
     'Si tiene código de barras, toca el botón de la cámara junto a "Código de barras" y apunta al código.',
     'En "Avisar cuando queden" pones desde cuántas unidades la app te avisa (por ejemplo 3).',

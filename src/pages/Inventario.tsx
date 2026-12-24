@@ -11,6 +11,7 @@ import { prepararFoto } from '../fotos'
 import { ICONOS } from '../iconos'
 import Camara from '../camara'
 import { BotonEscanear } from '../escaner'
+import ListaEstandar, { listasDeTienda } from './ListaEstandar'
 import { AvisarDueno } from '../avisoVenta'
 import { T } from '../textos'
 import { BarraSeleccion, HojaMover } from './MoverVarios'
@@ -103,6 +104,7 @@ export default function Inventario({ ctx, nuevo: abrirNuevo }: { ctx: Contexto; 
   const [elegidos, setElegidos] = useState<string[]>([])
   const [moviendo, setMoviendo] = useState(false)
   const [aviso, setAviso] = useState('')
+  const [conLista, setConLista] = useState(false)
   const producto = ctx.productos.find((p) => p.id === abierto)
   // Solo se mueven los que siguen a la vista con el filtro actual.
   const aMover = f.lista.filter((p) => elegidos.includes(p.id))
@@ -115,6 +117,7 @@ export default function Inventario({ ctx, nuevo: abrirNuevo }: { ctx: Contexto; 
           {ctx.admin && <p className="suave chico">Valor del inventario (solo tú lo ves): <b>{dinero(valorInventario(ctx.productos), ctx.ajustes.moneda)}</b></p>}</div>
         <div className="fila">
           {ctx.productos.length > 0 && <button className="btn btn-borde" onClick={() => { if (eligiendo) salir(); else { setEligiendo(true); setAviso('') } }}>{eligiendo ? 'Cancelar' : 'Mover varios'}</button>}
+          {!eligiendo && listasDeTienda().length > 0 && <button className="btn btn-acento" onClick={() => setConLista(true)}>{T.lista}</button>}
           {!eligiendo && <button className="btn btn-principal" onClick={() => setNuevo(true)}>+ Nuevo</button>}
         </div>
       </div>
@@ -130,6 +133,7 @@ export default function Inventario({ ctx, nuevo: abrirNuevo }: { ctx: Contexto; 
       {moviendo && <HojaMover ctx={ctx} productos={aMover} onCerrar={() => setMoviendo(false)}
         onListo={(n, a) => { setMoviendo(false); salir(); setAviso(`${n} ${n === 1 ? T.producto : T.productos} movid${T.p}${n === 1 ? '' : 's'} a ${a} ✓`) }} />}
       {nuevo && <FormProducto ctx={ctx} onCerrar={() => setNuevo(false)} />}
+      {conLista && <ListaEstandar ctx={ctx} onCerrar={() => setConLista(false)} onListo={(n) => { setConLista(false); setAviso(`Se agregaron ${n} ${n === 1 ? T.producto : T.productos} de la lista ✓`) }} />}
       {producto && <HojaProducto p={producto} ctx={ctx} onCerrar={() => setAbierto(null)} />}
     </section>
   )
