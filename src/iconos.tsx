@@ -4,6 +4,7 @@ const base = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strok
 
 export const ICONOS: Record<string, ReactNode> = {
   inicio: <svg {...base}><path d="M3 11.5 12 4l9 7.5" /><path d="M5 10v10h14V10" /></svg>,
+  paquete: <svg {...base}><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z" /><path d="M3 7.5 12 12l9-4.5M12 12v9" /></svg>,
   vitrinas: <svg {...base}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 12h18M12 4v16" /></svg>,
   inventario: <svg {...base}><circle cx="12" cy="12" r="6" /><path d="M12 9v3l2 1.5" /><path d="M9 6.5 9.8 3h4.4l.8 3.5M9 17.5l.8 3.5h4.4l.8-3.5" /></svg>,
   ventas: <svg {...base}><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.5" /></svg>,

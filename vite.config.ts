@@ -29,7 +29,12 @@ export default defineConfig({
           { src: '/icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
-      workbox: { navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/__\//] },
+      workbox: {
+        navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/__\//],
+        // El lector de códigos (1 MB) solo se baja la primera vez que alguien escanea con iPhone; después queda guardado.
+        globIgnores: ['**/zxing_reader-*.wasm'],
+        runtimeCaching: [{ urlPattern: /zxing_reader-.*\.wasm$/, handler: 'CacheFirst', options: { cacheName: 'lector-codigos' } }],
+      },
     }),
   ],
 })

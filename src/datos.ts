@@ -14,6 +14,15 @@ export type Producto = {
   estado: Estado; vitrinaId?: string; segmento?: string; actualizado?: Timestamp; vendidoEn?: Timestamp
   // Cómo estaba antes de marcarse vendido, para poder deshacer la venta.
   estadoAntes?: Estado
+  // Solo con el módulo "existencias": unidades que hay y desde cuántas se avisa que se están acabando.
+  cantidad?: number; minimo?: number
+}
+/** Venta hecha en la Caja (módulo existencias): varios productos con su cantidad. */
+export type ItemVenta = { productoId: string; nombre: string; precio: number; cantidad: number }
+export type MetodoPago = 'efectivo' | 'transferencia' | 'tarjeta'
+export type VentaCaja = {
+  id: string; items: ItemVenta[]; total: number; descuento: number; metodo: MetodoPago; recibido?: number
+  por: string; porNombre: string; dia: string; fecha?: Timestamp; anulada?: boolean; anuladaPor?: string
 }
 export type Foto = { id: string; datos: string; productoId: string }
 export type ItemSeleccion = { id: string; marca: string; modelo: string; estilo?: string; precio: number; miniatura?: string; fotos?: string[]; descripcion?: string }
@@ -72,6 +81,16 @@ export const ESTADOS: Record<Estado, [string, string]> = {
   apartado: ['Apartado', 'p-amarillo'],
   vendido: ['Vendido', 'p-rosa'],
 }
+
+// ---------- Existencias ----------
+export const MINIMO_INICIAL = 3
+export const quedan = (p: Producto) => Math.max(0, Math.floor(Number(p.cantidad) || 0))
+export const minimoDe = (p: Producto) => (p.minimo === undefined || p.minimo === null ? MINIMO_INICIAL : Math.max(0, Number(p.minimo) || 0))
+export const agotado = (p: Producto) => quedan(p) <= 0
+export const porAgotarse = (p: Producto) => !agotado(p) && quedan(p) <= minimoDe(p)
+export const METODOS: Record<MetodoPago, string> = { efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: 'Tarjeta' }
+export const diaDe = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const totalItems = (items: ItemVenta[]) => items.reduce((s, i) => s + i.precio * i.cantidad, 0)
 
 // ---------- Lecturas en vivo ----------
 export function useLista<T>(q: Query<DocumentData> | null, deps: unknown[] = []) {

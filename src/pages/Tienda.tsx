@@ -17,12 +17,13 @@ import ResumenMes from './ResumenMes'
 import Servicios from './Servicios'
 import { Avatar, CambiarFoto } from './MiFoto'
 import Tablero from './Tablero'
+import Caja from './Caja'
 import Inicio from './Inicio'
 import Inventario from './Inventario'
 import Ventas from './Ventas'
 import Vitrinas from './Vitrinas'
 
-type Vista = 'inicio' | 'vitrinas' | 'inventario' | 'ventas' | 'mas' | 'equipo' | 'ajustes' | 'gastos' | 'tablero' | 'caja' | 'resumen' | 'servicios'
+type Vista = 'vender' | 'inicio' | 'vitrinas' | 'inventario' | 'ventas' | 'mas' | 'equipo' | 'ajustes' | 'gastos' | 'tablero' | 'caja' | 'resumen' | 'servicios'
 
 // Lo que comparten todas las pantallas de la tienda.
 export type Contexto = {
@@ -59,7 +60,8 @@ export default function Tienda({ usuario, admin, nombre, telefono, botonTema }: 
   const pestanas: Pestana[] = [
     { id: 'inicio', nombre: 'Inicio', icono: 'inicio' },
     ...(tiene('ubicaciones') ? [{ id: 'vitrinas', nombre: T.Ubicaciones, icono: 'vitrinas' }] : []),
-    { id: 'inventario', nombre: T.Productos, icono: 'inventario' },
+    ...(tiene('existencias') ? [{ id: 'vender', nombre: 'Caja', icono: 'ventas' }] : []),
+    { id: 'inventario', nombre: T.Productos, icono: T.producto === 'reloj' ? 'inventario' : 'paquete' },
     ...(tiene('selecciones') || tiene('proformas') ? [{ id: 'ventas', nombre: 'Ventas', icono: 'ventas', punto: respondidas.length > 0 }] : []),
     { id: 'mas', nombre: 'Más', icono: 'mas' },
   ]
@@ -74,6 +76,7 @@ export default function Tienda({ usuario, admin, nombre, telefono, botonTema }: 
           {cargado && <p className="ok" role="status" onClick={() => setCargado('')}>{cargado}</p>}
           {vista === 'inicio' && <Inicio ctx={ctx} selecciones={selecciones} onIr={ir} />}
           {vista === 'vitrinas' && <Vitrinas ctx={ctx} />}
+          {vista === 'vender' && <Caja ctx={ctx} />}
           {vista === 'inventario' && <Inventario key={accion} ctx={ctx} nuevo={accion === 'nuevo'} />}
           {vista === 'ventas' && <Ventas key={accion} ctx={ctx} selecciones={selecciones} accion={accion} />}
           {vista === 'equipo' && admin && <Equipo />}
@@ -90,12 +93,12 @@ export default function Tienda({ usuario, admin, nombre, telefono, botonTema }: 
               {!admin && <CambiarFoto uid={ctx.uid} foto={miPerfil?.foto} />}
               <div className="lista">
                 {admin && <Opcion icono="equipo" titulo="Colaboradores" texto="Invitar y quitar colaboradores" onClick={() => ir('equipo')} />}
-                <Opcion icono="ventas" titulo="Resumen del mes" texto="Ventas del mes y, para el dueño, caja y efectivo" onClick={() => ir('resumen')} />
+                <Opcion icono="ventas" titulo="Resumen del mes" texto={tiene('existencias') ? 'Ventas, lo más vendido y, para el dueño, la ganancia' : 'Ventas del mes y, para el dueño, caja y efectivo'} onClick={() => ir('resumen')} />
                 {ajustes.catalogo && <Opcion icono="enlace" titulo="Catálogo en línea" texto="Verlo como lo ve el cliente" onClick={() => window.open('/catalogo', '_blank')} />}
                 {ajustes.catalogo && <Opcion icono="whatsapp" titulo="Enviar catálogo a un cliente" texto="Manda el enlace del catálogo por WhatsApp" onClick={() => window.open(enlaceWhatsApp('', `Hola, te comparto nuestro catálogo de ${ajustes.nombreTienda}. Ahí puedes ver lo que tenemos disponible con sus fotos${ajustes.catalogoPrecios !== false ? ' y precios' : ''}: ${location.origin}/catalogo`), '_blank')} />}
                 <Opcion icono="ventas" titulo="Tablero de ventas" texto="Proforma, aceptada, en reparto y finalizada" onClick={() => ir('tablero')} />
                 <Opcion icono="inicio" titulo="Caja chica" texto="Entradas, salidas y saldo del efectivo" onClick={() => ir('caja')} />
-                <Opcion icono="ventas" titulo="Servicios y accesorios" texto="Cobros de reparación y venta de baterías, tornillos" onClick={() => ir('servicios')} />
+                {!tiene('existencias') && <Opcion icono="ventas" titulo="Servicios y accesorios" texto="Cobros de reparación y venta de baterías, tornillos" onClick={() => ir('servicios')} />}
                 {admin && <Opcion icono="inicio" titulo="Gastos y ganancia" texto="Renta, salarios y ganancia real del mes" onClick={() => ir('gastos')} />}
                 {admin && <Opcion icono="ajustes" titulo="Ajustes" texto="Datos de la tienda, estilos y proformas" onClick={() => ir('ajustes')} />}
               </div>
